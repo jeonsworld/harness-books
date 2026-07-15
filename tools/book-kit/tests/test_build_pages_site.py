@@ -428,6 +428,54 @@ class BookOutputTest(TestCase):
 
 
 class SocialMetadataTest(TestCase):
+    def test_project_site_path_is_preserved_in_metadata_and_sitemap(self):
+        site_url = "https://jeonsworld.github.io/harness-books"
+        with TemporaryDirectory() as temp_dir:
+            dist_dir = Path(temp_dir) / "dist"
+            book = sample_books("ko")[0]
+            pages.write_root_files(
+                dist_dir,
+                [book],
+                site_url,
+                "",
+                "https://github.com/jeonsworld/harness-books",
+                "ko",
+            )
+            publish_dir = dist_dir / "ko" / "book1-claude-code"
+            publish_dir.mkdir(parents=True)
+            (publish_dir / "index.html").write_text(
+                '<html><head><title>한국어 reader</title>'
+                '<meta name="description" content="old"></head><body></body></html>',
+                encoding="utf-8",
+            )
+
+            pages.inject_book_social_meta(publish_dir, book, site_url, dist_dir)
+            pages.write_sitemap(dist_dir, site_url)
+
+            html = (publish_dir / "index.html").read_text(encoding="utf-8")
+            reader_url = f"{site_url}/ko/book1-claude-code/"
+            self.assertIn(f'<link rel="canonical" href="{reader_url}">', html)
+            self.assertIn(
+                f'<meta property="og:url" content="{reader_url}">',
+                html,
+            )
+            self.assertIn(f'"url": "{reader_url}"', html)
+            self.assertIn(f'"item": "{site_url}/ko/"', html)
+            for hreflang, url in (
+                ("zh-Hans", f"{site_url}/book1-claude-code/"),
+                ("en", f"{site_url}/en/book1-claude-code/"),
+                ("ko", reader_url),
+                ("x-default", f"{site_url}/book1-claude-code/"),
+            ):
+                self.assertIn(
+                    f'<link rel="alternate" hreflang="{hreflang}" href="{url}">',
+                    html,
+                )
+
+            sitemap = (dist_dir / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn(f"<loc>{reader_url}</loc>", sitemap)
+            self.assertNotIn("https://jeonsworld.github.io/ko/", html + sitemap)
+
     def test_existing_reader_locales_have_reciprocal_alternates(self):
         site_url = "https://harness-books.agentway.dev"
         expected_alternates = {

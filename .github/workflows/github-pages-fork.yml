@@ -96,6 +96,22 @@ jobs:
           test -f dist/ko/book2-comparing/exported/book2-comparing-ko.pdf
           test ! -e dist/CNAME
           grep -F '<link rel="canonical" href="https://jeonsworld.github.io/harness-books/ko/">' dist/ko/index.html
+          grep -F '<link rel="canonical" href="https://jeonsworld.github.io/harness-books/ko/book1-claude-code/">' dist/ko/book1-claude-code/index.html
+          grep -F '<link rel="alternate" hreflang="zh-Hans" href="https://jeonsworld.github.io/harness-books/book1-claude-code/">' dist/ko/book1-claude-code/index.html
+          grep -F '<link rel="alternate" hreflang="en" href="https://jeonsworld.github.io/harness-books/en/book1-claude-code/">' dist/ko/book1-claude-code/index.html
+          grep -F '<link rel="alternate" hreflang="ko" href="https://jeonsworld.github.io/harness-books/ko/book1-claude-code/">' dist/ko/book1-claude-code/index.html
+          grep -F '<link rel="alternate" hreflang="x-default" href="https://jeonsworld.github.io/harness-books/book1-claude-code/">' dist/ko/book1-claude-code/index.html
+          grep -F '<meta property="og:url" content="https://jeonsworld.github.io/harness-books/ko/book1-claude-code/">' dist/ko/book1-claude-code/index.html
+          grep -F '"url": "https://jeonsworld.github.io/harness-books/ko/book1-claude-code/"' dist/ko/book1-claude-code/index.html
+          grep -F '<url><loc>https://jeonsworld.github.io/harness-books/ko/book1-claude-code/</loc></url>' dist/sitemap.xml
+          grep -F '<link rel="canonical" href="https://jeonsworld.github.io/harness-books/ko/book2-comparing/">' dist/ko/book2-comparing/index.html
+          grep -F '<link rel="alternate" hreflang="zh-Hans" href="https://jeonsworld.github.io/harness-books/book2-comparing/">' dist/ko/book2-comparing/index.html
+          grep -F '<link rel="alternate" hreflang="en" href="https://jeonsworld.github.io/harness-books/en/book2-comparing/">' dist/ko/book2-comparing/index.html
+          grep -F '<link rel="alternate" hreflang="ko" href="https://jeonsworld.github.io/harness-books/ko/book2-comparing/">' dist/ko/book2-comparing/index.html
+          grep -F '<link rel="alternate" hreflang="x-default" href="https://jeonsworld.github.io/harness-books/book2-comparing/">' dist/ko/book2-comparing/index.html
+          grep -F '<meta property="og:url" content="https://jeonsworld.github.io/harness-books/ko/book2-comparing/">' dist/ko/book2-comparing/index.html
+          grep -F '"url": "https://jeonsworld.github.io/harness-books/ko/book2-comparing/"' dist/ko/book2-comparing/index.html
+          grep -F '<url><loc>https://jeonsworld.github.io/harness-books/ko/book2-comparing/</loc></url>' dist/sitemap.xml
           grep -F 'href="https://github.com/jeonsworld/harness-books"' dist/ko/index.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
