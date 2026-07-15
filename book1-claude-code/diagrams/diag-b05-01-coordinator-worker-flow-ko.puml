@@ -1,0 +1,76 @@
+@startuml
+title Coordinator / Worker Flow - 작업을 나누고 종합하며 반복한다
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam TitleFontColor #161616
+skinparam sequence {
+  ArrowColor #5E5A53
+  LifeLineBorderColor #1D1D1D
+  LifeLineBackgroundColor #F2E9D9
+  ParticipantBorderColor #1D1D1D
+  ParticipantBackgroundColor #EFE6D8
+  ParticipantFontColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+actor "사용자" as user
+participant Coordinator as coord
+participant Runtime as runtime
+participant "Research\nWorker" as research
+participant "Impl\nWorker" as impl
+participant "Verify\nWorker" as verify
+
+user -> coord : 목표
+
+coord -> coord : 분해
+
+loop evidence가 충분할 때까지
+  coord -> runtime : research worker 생성
+  runtime -> research : 격리된 context
+  research --> runtime : 조사 결과
+  runtime --> coord : result
+  coord -> coord : synthesis\n(gap? risk?)
+end
+
+coord -> runtime : implementation worker 생성
+runtime -> impl : 격리된 context
+impl --> runtime : 변경 + self-check
+runtime --> coord : result
+
+coord -> runtime : verification worker 생성
+runtime -> verify : 독립된 context
+verify --> runtime : 증거 / 실패 / 경계 사례
+runtime --> coord : result
+
+alt verification 통과
+  coord --> user : synthesis + 다음 단계
+else verification 실패
+  coord -> coord : 새 worker 계획
+  note right
+    Feedback loop가 닫힌다.
+    실패한 verification은 다음
+    research 또는 implementation
+    cycle의 입력이 된다.
+  end note
+end
+
+note left of coord
+  Coordinator는 synthesis, dispatch,
+  종료 조건을 소유한다.
+  단순 relay가 아니라 controller다.
+end note
+
+@enduml

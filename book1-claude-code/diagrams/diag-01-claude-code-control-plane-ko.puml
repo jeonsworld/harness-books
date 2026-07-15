@@ -1,0 +1,70 @@
+@startuml
+title Claude Code Control Plane - Model은 Loop의 한 단계일 뿐이다
+scale 0.97
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+state "<b>Session 입력</b>\n- user turn / interrupt\n- CLAUDE.md + rules\n- persistent + session memory\n- skills catalog\n- hooks config" as Inputs #E8DDD0
+
+state "<b>외부 세계</b>\n- filesystem\n- Bash / Git\n- MCP / network" as World #F3E6CD
+
+state "<b>Observability 저장소</b>\n- transcript\n- task output\n- analytics\n- compact boundaries" as Sinks #E8DDD0
+
+state "Turn Loop" as Loop {
+  state "입력 정리\nprefetch / budget / snip" as Intake
+  state "Model stream" as Model
+  state "Tool 실행" as Tools
+  state "Effect 병합" as Merge
+  state "Recovery" as Recovery
+  state "Stop hooks" as Stop
+
+  [*] --> Intake
+  Intake --> Model : budget 이내
+  Intake --> Recovery : PTL / guard 작동
+  Model --> Tools : tool_use
+  Model --> Merge : 일반 reply
+  Tools --> Merge : result 준비 완료
+  Tools --> Recovery : 실패 / interrupt
+  Merge --> Intake : 후속 turn
+  Merge --> Stop : 안정적으로 완료
+  Recovery --> Intake : compact / retry
+  Recovery --> Stop : error 전달
+  Stop --> [*]
+}
+
+Inputs --> Intake : turn마다\n조립
+Tools --> World : side effect
+World --> Tools : tool_result
+Merge --> Sinks : append
+Recovery --> Sinks : counter + boundary
+
+note bottom of Loop
+  Model은 중심이 아니다.
+  입력, tool, recovery,
+  stop 규율을 소유한 loop 안의
+  한 단계일 뿐이다.
+end note
+
+@enduml

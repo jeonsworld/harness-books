@@ -1,0 +1,85 @@
+@startuml
+scale 0.95
+title Codex thread - turn 생명주기와 기록 분기
+
+skinparam backgroundColor transparent
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #0F172A
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #475569
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  ArrowColor #475569
+  StartColor #C2410C
+  EndColor #0F172A
+}
+skinparam note {
+  BackgroundColor #FFF7ED
+  BorderColor #C2410C
+  FontColor #7C2D12
+}
+
+[*] --> Input
+
+state "Input\ntext + local image" as Input #EFF6FF
+state "준비\nnormalizeInput\ncreateOutputSchemaFile" as Prepare #DBEAFE
+
+state "Thread (id + option)" as Thread #E2E8F0 {
+  state "approvalPolicy" as TP1
+  state "sandboxMode" as TP2
+  state "workingDirectory" as TP3
+  state "network access" as TP4
+  state "additionalDirectories" as TP5
+}
+
+state "Turn 실행 (_exec.run)" as Run #F8FAFC
+
+state "Event" as Events {
+  state "thread.started\n(_id 할당)" as Started
+  state "item.completed\n(output 수집)" as Item
+  state "turn.completed\n(usage + summary)" as Turn
+}
+
+state "기록 기반 지속성" as Persist #FFF7ED {
+  state "ThreadManager" as Manager
+  state "RolloutRecorder" as Rollout
+  state "state_db_bridge" as StateDb
+  state "message_history" as History
+}
+
+Input --> Prepare
+Prepare --> Thread : 생성 / 재사용
+Thread --> Run : turn 시작
+Run --> Started
+Run --> Item
+Run --> Turn
+
+Started --> Manager
+Item --> Rollout
+Item --> History
+Turn --> StateDb
+Manager --> Rollout
+
+Run --> Thread : 다음 turn\n(같은 id)
+Turn --> [*]
+
+note right of Thread
+  turn 전체에 적용되는 조건은 prompt가 아니라
+  thread와 함께 이동한다. thread가 연속성을
+  식별하고 다시 찾는 단위다.
+end note
+
+note right of Persist
+  연속성은 기록된 evidence가 된다.
+  rollout은 replay, state는 resume,
+  history는 이후 memory synthesis에 쓰인다.
+end note
+
+@enduml

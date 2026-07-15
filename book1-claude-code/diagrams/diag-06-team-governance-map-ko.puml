@@ -1,0 +1,57 @@
+@startuml
+title Team Governance Loop - 규칙을 코드화하고 적용하며 계속 다듬는다
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+state "<b>규칙 코드화</b>\nteam CLAUDE.md\nskills\nhooks\nverification 규칙" as Codify #E8DDD0
+state "<b>주입</b>\nprompt 조립\nruntime 활성화\npermission 설정" as Inject #F2E9D9
+state "<b>집행</b>\nask / allow / deny\nhook gate\nsubagent 경계" as Enforce #EFE6D8
+state "<b>관찰</b>\ntranscript\ntask output\nanalytics" as Observe #EFE6D8
+state "<b>개선</b>\naudit / replay\n사후 분석\n규칙 수정" as Refine #E8DDD0
+
+Codify --> Inject : version 관리된\n산출물
+Inject --> Enforce : turn마다\n활성 규칙
+Enforce --> Observe : evidence 생성
+Observe --> Refine : pattern / gap
+Refine --> Codify : 업데이트된 규칙
+
+state "<b>개발자</b>" as Dev #F3E6CD
+Dev --> Inject : session 시작
+Enforce --> Dev : 대화형 approval
+Observe --> Dev : 실시간 output
+
+note right of Enforce
+  실제 governance는 query loop 안에서
+  작동한다. 이 상태까지 도달하지 못하는
+  규칙에는 집행력이 없다.
+end note
+
+note right of Refine
+  audit 없는 도입은 governance가 아니다.
+  관찰이 규칙 변경으로 이어져야
+  loop가 비로소 닫힌다.
+end note
+
+@enduml

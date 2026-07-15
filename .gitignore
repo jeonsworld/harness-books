@@ -28,6 +28,8 @@ dist
 **/_book/
 **/_debug/
 **/_texdebug/
+**/_build/honkit-runtime/
+**/_build/pdf/
 **/exported/
 
 # eBook build output

@@ -1,0 +1,61 @@
+@startuml
+title QueryEngine State Carry-Over - turn 사이에 무엇이 남는가
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+state "<b>Conversation shell</b>\nmutableMessages\nreadFileState cache\nabortController\npermission deny 기록\nusage 집계\nmemory / skill index" as Shell #E8DDD0
+
+state "Turn N" as T1 #EFE6D8 {
+  state "inner loop" as I1
+}
+state "Turn N+1" as T2 #EFE6D8 {
+  state "inner loop" as I2
+}
+state "Turn N+2" as T3 #EFE6D8 {
+  state "inner loop" as I3
+}
+
+[*] --> T1
+T1 --> T2 : 다음 turn
+T2 --> T3 : 다음 turn
+T3 --> [*]
+
+Shell --> T1 : 읽기 / 쓰기
+Shell --> T2 : 읽기 / 쓰기
+Shell --> T3 : 읽기 / 쓰기
+
+note right of Shell
+  각 turn은 같은 shell을 읽고 바꾼다.
+  연속성은 하나의 inner loop가 아니라
+  이 shell에 남는다.
+end note
+
+note bottom of T2
+  turn은 inner loop 한 번의 실행이다.
+  shell이 있어 turn N+1이
+  turn N과 달라진다.
+end note
+
+@enduml

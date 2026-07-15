@@ -12,13 +12,16 @@ MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 TEXT_LINK_RE = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)")
 TOP_HEADING_RE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 CHAPTER_PREFIX_RE = re.compile(
-    r"^((?:第\s*[0-9A-Za-z一二三四五六七八九十百千]+\s*章)|(?:Chapter\s+[0-9A-Za-zIVXLC]+))[:：\s-]*(.+)$",
+    r"^((?:第\s*[0-9A-Za-z一二三四五六七八九十百千]+\s*章)|"
+    r"(?:Chapter\s+[0-9A-Za-zIVXLC]+)|(?:제\s*[0-9A-Za-z]+\s*장))[:：\s-]*(.+)$",
     re.IGNORECASE,
 )
 APPENDIX_PREFIX_RE = re.compile(
-    r"^((?:附录\s*[A-Za-z一二三四五六七八九十]+)|(?:Appendix\s+[A-Za-z0-9]+))[:：\s-]*(.+)$",
+    r"^((?:附录\s*[A-Za-z一二三四五六七八九十]+)|"
+    r"(?:Appendix\s+[A-Za-z0-9]+)|(?:부록\s*[A-Za-z0-9가-힣]+))[:：\s-]*(.+)$",
     re.IGNORECASE,
 )
+LOCALE_CODE_RE = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
 DEFAULT_LOCALE = "zh-Hans"
 
 
@@ -28,19 +31,28 @@ def resolve_book_dir(raw_path: str | None) -> Path:
     return Path.cwd().resolve()
 
 
-def resolve_source_dir(book_dir: Path, locale: str | None = None) -> Path:
-    if not locale:
-        return book_dir
+def validate_locale_code(locale: str) -> str:
+    if not LOCALE_CODE_RE.fullmatch(locale):
+        raise ValueError(f"Invalid locale code: {locale!r}")
+    return locale
 
+
+def resolve_source_dir(book_dir: Path, locale: str | None = None) -> Path:
+    if locale is None:
+        return book_dir
+    locale = validate_locale_code(locale)
     locale_dir = book_dir / "locales" / locale
-    if locale_dir.exists():
+    if locale_dir.is_dir():
         return locale_dir
+    if locale == "ko":
+        raise SystemExit(f"Missing locale source for {locale}: {locale_dir}")
     return book_dir
 
 
 def resolve_build_dir(book_dir: Path, locale: str | None = None) -> Path:
-    if not locale:
+    if locale is None:
         return book_dir / "_book"
+    locale = validate_locale_code(locale)
     return book_dir / "_book" / locale
 
 
@@ -156,7 +168,7 @@ def derive_short_title(title: str) -> str:
                     return f"{prefix} {rest.split(separator, 1)[0].strip()}".strip()
             return title
 
-    for prefix in ("前言", "序言", "导读", "Preface", "Introduction"):
+    for prefix in ("前言", "序言", "导读", "들어가며", "서문", "Preface", "Introduction"):
         if title.startswith(prefix):
             rest = title[len(prefix) :].strip()
             for separator in ("，", ",", "、", "：", ":", " "):

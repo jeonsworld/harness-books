@@ -1,0 +1,34 @@
+{
+  "title": "Claude Code와 Codex의 Harness 설계 철학",
+  "description": "Claude Code와 Codex가 불안정한 model을 제어하는 서로 다른 Harness 설계 철학을 비교한 한국어판입니다.",
+  "author": "OpenAI Codex",
+  "language": "ko",
+  "root": ".",
+  "styles": {
+    "website": "styles/website.css",
+    "pdf": "styles/pdf.css"
+  },
+  "plugins": [],
+  "pluginsConfig": {},
+  "readme_path": "index.md",
+  "release_date": "2026-04-01",
+  "draft_label": "초안",
+  "front_page_heading": "들어가며",
+  "cover_image": "assets/cover-wxb-ko.svg",
+  "cover_alt": "표지: Claude Code와 Codex의 Harness 설계 철학",
+  "outputs": {
+    "print_html": "exported/book2-comparing-ko-print.html",
+    "pdf": "exported/book2-comparing-ko.pdf",
+    "print_pdf": "exported/book2-comparing-ko-print.pdf",
+    "book_pdf": "exported/book2-comparing-ko-book.pdf"
+  },
+  "title_page_lines": [
+    "Agent를 사용하는 데서 Agent PoC를 만드는 데까지",
+    "https://agentway.dev"
+  ],
+  "pdf": {
+    "documentclass": "book",
+    "mainfont": "Noto Serif CJK KR",
+    "cjk_mainfont": "Noto Serif CJK KR"
+  }
+}

@@ -121,6 +121,8 @@ def rewrite_section_html(
 
 
 def default_print_font_stack(language: str) -> str:
+    if language.startswith("ko"):
+        return '"Noto Serif CJK KR", "AppleMyungjo", "NanumMyeongjo", "Batang", serif'
     if language.startswith("zh"):
         return '"Noto Serif SC", "Songti SC", "STSong", serif'
     return '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Georgia", serif'

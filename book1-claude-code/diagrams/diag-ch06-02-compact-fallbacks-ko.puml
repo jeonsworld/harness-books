@@ -1,0 +1,62 @@
+@startuml
+title Compact Fallbacks - compact 자체가 실패해도 안전하게 멈춘다
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+[*] --> Start
+
+state "compact 요청" as Start
+state "session memory 경로" as Session #EFE6D8
+state "summary 요청 생성" as BuildSum
+state "PTL 발생?" as PTL <<choice>>
+state "오래된 history 정리\nsummary retry" as Trim
+state "시도 counter" as Attempts #F5EBDD
+state "circuit breaker?" as Breaker <<choice>>
+state "핵심 항목 복원\nfiles / skills / deltas" as Restore #EFE6D8
+state "compact boundary와\n다음 turn" as Resume #E8DDD0
+state "auto compact 중지\n호출자에게 control 반환" as Stop #F5EBDD
+
+Start --> Session : session memory\n충분
+Session --> Resume
+Start --> BuildSum : summary 필요
+BuildSum --> PTL
+PTL --> Trim : 예
+Trim --> Attempts
+Attempts --> Breaker
+Breaker --> Trim : 남은 시도 있음
+Breaker --> Stop : 반복 실패
+PTL --> Restore : 아니요
+Restore --> Resume
+Resume --> [*]
+Stop --> [*]
+
+note right of Breaker
+  compact도 실패할 수 있다.
+  compact retry에 circuit breaker를 두면
+  loop가 끝없이 반복되는 것을 막고
+  control을 호출자에게 돌려준다.
+end note
+
+@enduml

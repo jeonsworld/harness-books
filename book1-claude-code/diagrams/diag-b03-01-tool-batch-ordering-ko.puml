@@ -1,0 +1,66 @@
+@startuml
+title Tool Batch Ordering - 동시 실행해도 Context 순서는 유지한다
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam activity {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+  DiamondBackgroundColor #F5EBDD
+  DiamondBorderColor #8C2721
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+start
+
+:정렬된 tool_use block 수신;
+:partitionToolCalls();
+
+if (batch가 동시 실행에 안전한가?) then (예)
+  fork
+    :tool 1 실행;
+    :context modifier를 buffer에 저장;
+  fork again
+    :tool 2 실행;
+    :context modifier를 buffer에 저장;
+  fork again
+    :tool N 실행;
+    :context modifier를 buffer에 저장;
+  end fork
+  :원래 block 순서대로\nmodifier 재생;
+else (아니요)
+  :tool 1 순차 실행;
+  :modifier 즉시 적용;
+  :tool 2 순차 실행;
+  :modifier 즉시 적용;
+  :...;
+endif
+
+:assistant block 순서대로\ntool_results 내보내기;
+stop
+
+note right
+  Invariant: 동시 실행은 I/O를
+  빠르게 한다. context의 인과는
+  언제나 원래 block 순서로 재생한다.
+  설계 원칙: scheduling이
+  의미를 바꾸게 두지 않는다.
+end note
+
+@enduml

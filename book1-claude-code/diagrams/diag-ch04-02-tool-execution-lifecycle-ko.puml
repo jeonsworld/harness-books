@@ -1,0 +1,64 @@
+@startuml
+title Tool Execution Lifecycle - 병렬로 실행하고 Context는 순서대로 반영한다
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam activity {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+  DiamondBackgroundColor #F5EBDD
+  DiamondBorderColor #8C2721
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+start
+
+:assistant의 정렬된 tool_use block 수신;
+:동시 실행 안전성에 따라 분류;
+
+if (streaming executor?) then (예)
+  :StreamingToolExecutor queue에 추가;
+  :permission + interrupt 규칙 적용;
+  :실행 가능한 tool 병렬 실행;
+  :progress / synthetic error 내보내기;
+  :완료 결과를 안전한 순서로 전달;
+else (batch)
+  if (batch가 동시 실행에 안전한가?) then (예)
+    :병렬 실행;
+    :modifier를 buffer에 저장;
+    :block 순서대로 modifier 재생;
+  else (순차)
+    :하나씩 실행;
+    :각 modifier 즉시 적용;
+  endif
+endif
+
+:tool_result를 transcript에 병합;
+:일관된 context를 query loop에 반환;
+stop
+
+note right
+  Harness는 모든 tool call 주변의
+  permission gate, interrupt 동작,
+  sibling 취소, synthetic tool_result를
+  통제한다. 실행은 병렬일 수 있지만
+  context 변화는 언제나 block 순서로 재생한다.
+end note
+
+@enduml
