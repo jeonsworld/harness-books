@@ -1,0 +1,72 @@
+@startuml
+title Compact Rebuild Pipeline - 작업 의미의 기반을 다시 만든다
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam activity {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+  DiamondBackgroundColor #F5EBDD
+  DiamondBorderColor #8C2721
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+start
+
+:이미지 /\n재주입 attachment 제거;
+
+:summary 요청 생성;
+
+if (summary 요청에서 PTL 발생?) then (예)
+  :오래된 history group 제거;
+  :summary 요청 retry;
+  if (여전히 실패?) then (예)
+    :PTL 전달\n(circuit breaker);
+    stop
+  else (아니요)
+  endif
+else (아니요)
+endif
+
+:summary 생성;
+:compact boundary 생성;
+
+fork
+  :핵심 파일 재주입;
+fork again
+  :active plan 재주입;
+fork again
+  :사용 중인 skills 재주입;
+fork again
+  :tool delta / MCP 재주입;
+end fork
+
+:compact 이후 작업 context;
+
+stop
+
+note right
+  Compact의 목적은 깔끔한 summary
+  하나를 만드는 것이 아니다.
+  다음 turn이 유용한 작업을
+  계속하는 데 필요한 최소한의
+  의미 기반을 다시 만든다.
+end note
+
+@enduml

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2560" viewBox="0 0 1600 2560" role="img" aria-labelledby="title desc">
+  <title id="title">Claude Code와 Codex의 Harness 설계 철학</title>
+  <desc id="desc">종이의 질감이 느껴지는 흰색, 검은색, 짙은 적갈색으로 구성한 비교서 표지입니다. Claude Code와 Codex가 질서를 배치하는 서로 다른 방식을 대비해 보여 줍니다.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6f1e7"/>
+      <stop offset="100%" stop-color="#e9dfcf"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="2560" fill="url(#paper)"/>
+  <rect x="0" y="0" width="1600" height="140" fill="#111111"/>
+  <rect x="0" y="140" width="1600" height="28" fill="#7b1e1e"/>
+  <rect x="0" y="1824" width="1600" height="736" fill="#111111"/>
+
+  <rect x="146" y="280" width="1308" height="792" fill="none" stroke="#111111" stroke-width="6"/>
+  <rect x="146" y="280" width="654" height="792" fill="#111111"/>
+  <rect x="800" y="280" width="654" height="792" fill="#efe6d7"/>
+  <line x1="800" y1="280" x2="800" y2="1072" stroke="#7b1e1e" stroke-width="10"/>
+  <line x1="146" y1="676" x2="1454" y2="676" stroke="#7b1e1e" stroke-width="8"/>
+
+  <text x="146" y="224" fill="#6e675f" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="24" letter-spacing="3">AGENTWAY / HARNESS 비교 노트</text>
+
+  <text x="222" y="484" fill="#f3ece0" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="58">Claude Code</text>
+  <text x="222" y="562" fill="#f3ece0" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="30">control은 runtime에서 시작된다.</text>
+  <text x="222" y="642" fill="#c8beb1" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="26" letter-spacing="2">RUNTIME DISCIPLINE</text>
+  <text x="222" y="760" fill="#f3ece0" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="34">질서는 실행 안에 있다.</text>
+
+  <text x="876" y="484" fill="#111111" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="58">Codex</text>
+  <text x="876" y="562" fill="#111111" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="30">방어선은 control layer에서 시작된다.</text>
+  <text x="876" y="642" fill="#7b1e1e" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="26" letter-spacing="2">POLICY AND LOCAL RULES</text>
+  <text x="876" y="760" fill="#111111" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="34">규칙은 시스템 경계에 있다.</text>
+
+  <text x="146" y="1228" fill="#161616" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="88" font-weight="700">Claude Code와 Codex의</text>
+  <text x="146" y="1342" fill="#161616" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="88" font-weight="700">Harness 설계 철학</text>
+  <text x="146" y="1510" fill="#7b1e1e" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="52">서로 다른 길에서 만나는가,</text>
+  <text x="146" y="1584" fill="#7b1e1e" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="52">각자의 branch로 갈라지는가?</text>
+
+  <text x="146" y="1930" fill="#f4ede0" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="48">System builder는</text>
+  <text x="146" y="2006" fill="#f4ede0" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="48">피할 수 없는 손상을 일찍</text>
+  <text x="146" y="2082" fill="#f4ede0" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="48">control flow에 적어 두고,</text>
+  <text x="146" y="2158" fill="#f4ede0" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="48">그 손상이 자신을 지배하지 못하게 한다.</text>
+
+  <line x1="146" y1="2286" x2="1454" y2="2286" stroke="#7b1e1e" stroke-width="3"/>
+  <text x="146" y="2364" fill="#d7cdbd" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="29" letter-spacing="2">CONTROL / LOOP / POLICY / STATE / LOCAL GOVERNANCE / VERIFICATION</text>
+  <text x="146" y="2424" fill="#d7cdbd" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="24">control layer, state governance, tool boundary를 비교하는</text>
+  <text x="146" y="2464" fill="#d7cdbd" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="24">engineering notebook이자 조직의 실행 규율</text>
+  <text x="1454" y="2464" text-anchor="end" fill="#d34a43" font-family="'Noto Serif CJK KR', 'Apple SD Gothic Neo', Georgia, 'Times New Roman', serif" font-size="30" letter-spacing="2">agentway.dev</text>
+</svg>

@@ -1,0 +1,70 @@
+@startuml
+title Context Governance의 세 경로 - budget, fragment, stacking
+
+skinparam backgroundColor transparent
+skinparam shadowing false
+skinparam dpi 120
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+top to bottom direction
+
+state "<b>Claude Code - budget으로 관리하는 working memory</b>\n핵심 질문: 다음 행동까지 반드시 살아남아야 할 것은 무엇인가?" as CC {
+  state "정상" as CC_H #EFE6D8
+  state "경고" as CC_W
+  state "Autocompact" as CC_A #F5EBDD
+  state "Compact 재구축\n-> 새 working floor" as CC_C #E8DDD0
+
+  CC_H -right-> CC_W : budget 증가
+  CC_W -right-> CC_A : threshold
+  CC_A -right-> CC_C : reactive compact
+  CC_C -up-> CC_H : resume
+  CC_W -up-> CC_H : snip / microcompact
+}
+
+state "<b>Codex - 구조화된 context 단위</b>\n핵심 질문: 이 단위는 어떤 종류의 context인가?" as CX {
+  state "Fragment registry\nAGENTS / skill" as CX_Frag #E8DDD0
+  state "Typed policy +\ntool object" as CX_Obj
+  state "Thread / rollout /\nstate substrate" as CX_Sub
+  state "주소가 있는 context\n누가 / 언제 / 왜" as CX_Addr #EFE6D8
+
+  CX_Frag -right-> CX_Sub : mount
+  CX_Obj -right-> CX_Sub : mount
+  CX_Sub -right-> CX_Addr : 매 turn
+  CX_Addr -up-> CX_Frag : audit / 재편집
+}
+
+state "<b>OpenClaw - prompt stacking</b>\n핵심 질문: prompt에 무엇을 더 밀어 넣을 수 있는가?" as OC {
+  state "Bootstrap file\nAGENTS / SOUL / TOOLS /\nIDENTITY / USER / MEMORY" as OC_Boot #E8DDD0
+  state "Skill catalog 주입\n+ workspace text" as OC_Skill
+  state "큰 character budget" as OC_Big #F5EBDD
+  state "overflow 뒤\ntruncate / recovery" as OC_Rec #F5EBDD
+
+  OC_Boot -right-> OC_Skill
+  OC_Skill -right-> OC_Big
+  OC_Big -right-> OC_Rec : overflow
+  OC_Rec -up-> OC_Boot : 다음 turn reset
+}
+
+CC -[hidden]-> CX
+CX -[hidden]-> OC
+
+@enduml

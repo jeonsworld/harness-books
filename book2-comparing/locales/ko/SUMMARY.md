@@ -1,0 +1,15 @@
+# 목차
+
+- [들어가며](index.md)
+- [독서 지도: 첫 번째 책과 이 비교서를 함께 이해하는 법](chapter-00-reading-map.md)
+- [서문: 두 Harness를 같은 말의 부속품처럼 볼 필요는 없다](preface.md)
+- [제1장 Claude Code와 Codex를 함께 비교해야 하는 이유](chapter-01-why-this-comparison.md)
+- [제2장 두 control plane: prompt 조립과 instruction fragment](chapter-02-two-control-planes.md)
+- [제3장 심장박동은 어디에 있는가: query loop와 thread, rollout, state 비교](chapter-03-loop-thread-and-rollout.md)
+- [제4장 tool, sandbox, policy language: model이 너무 빨리 실행하지 못하게 막는 주체](chapter-04-tools-sandbox-and-exec-policy.md)
+- [제5장 skill, hook, local rule: system은 현장 규칙을 어떻게 지키는가](chapter-05-skills-hooks-and-local-governance.md)
+- [제6장 delegation, verification, persistent state: system의 자기 평가를 누가 막는가](chapter-06-delegation-verification-and-state.md)
+- [제7장 다른 길 끝에서 만나는가, 각자의 갈래로 나아가는가](chapter-07-convergence-and-divergence.md)
+- [제8장 직접 만든다면: 누구에게서 무엇부터 배울 것인가](chapter-08-how-to-choose-or-build.md)
+- [부록 A Source map: 이 비교가 주로 근거로 삼은 파일](appendix-a-source-map.md)
+- [부록 B Checklist: Harness가 Claude Code, Codex, 미완성 prototype 중 어디에 가까운지 판단하는 법](appendix-b-checklists.md)

@@ -12,7 +12,13 @@ from book_meta import (
     resolve_source_dir,
     short_title_for_path,
     strip_local_file_links,
+    validate_locale_code,
 )
+
+
+def pdf_work_dir(book_dir: Path, locale: str | None) -> Path:
+    locale_name = validate_locale_code(locale) if locale is not None else "default"
+    return book_dir / "_build" / "pdf" / locale_name
 
 
 def build_book(book_dir: Path, meta: dict, source_dir: Path) -> str:
@@ -44,9 +50,9 @@ def build_book(book_dir: Path, meta: dict, source_dir: Path) -> str:
 def main() -> None:
     book_dir = resolve_book_dir(sys.argv[1] if len(sys.argv) > 1 else None)
     locale = sys.argv[2] if len(sys.argv) > 2 else None
+    output = pdf_work_dir(book_dir, locale) / "book.md"
     meta = load_meta(book_dir, locale)
     source_dir = resolve_source_dir(book_dir, locale)
-    output = book_dir / "_book" / "book.md"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(build_book(book_dir, meta, source_dir), encoding="utf-8")
     print(output)

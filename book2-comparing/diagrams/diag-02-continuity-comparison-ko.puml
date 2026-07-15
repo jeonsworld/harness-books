@@ -1,0 +1,75 @@
+@startuml
+title 연속성 비교 - loop 안의 state와 기록된 thread를 비교한다
+
+skinparam backgroundColor transparent
+skinparam shadowing false
+skinparam dpi 120
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+top to bottom direction
+
+state "<b>Claude Code - loop state가 연속성을 유지</b>" as CC {
+  state "Loop state\nmessages / toolUseContext /\ncompact counter /\nrecovery counter" as CC_State #E8DDD0
+  state "Turn N" as CC_T1
+  state "Turn N+1" as CC_T2
+  state "Turn N+2" as CC_T3
+  state "중단 / 계속?" as CC_Choice <<choice>>
+
+  CC_State -right-> CC_T1 : 읽기 / 변경
+  CC_State -right-> CC_T2 : 읽기 / 변경
+  CC_State -right-> CC_T3 : 읽기 / 변경
+  CC_T1 -down-> CC_Choice
+  CC_T2 -down-> CC_Choice
+  CC_T3 -down-> CC_Choice
+}
+
+state "<b>Codex - 기록된 thread가 연속성을 유지</b>" as CX {
+  state "Thread (id)" as CX_Thread #E8DDD0
+  state "Turn runtime" as CX_Turn
+  state "RolloutRecorder" as CX_Rollout #EFE6D8
+  state "state_db_bridge" as CX_StateDb #EFE6D8
+  state "message_history" as CX_Hist #EFE6D8
+  state "Memory pipeline" as CX_Mem
+
+  CX_Thread -right-> CX_Turn : turn 시작
+  CX_Turn -right-> CX_Rollout : 추가
+  CX_Turn -down-> CX_StateDb : 기록
+  CX_Turn -down-> CX_Hist : 기록
+  CX_Rollout -down-> CX_Mem : 정제
+  CX_Turn -up-> CX_Thread : 다음 turn\n(같은 id)
+}
+
+CC -[hidden]-> CX
+
+note bottom of CC
+  연속성은 "loop가 아직 실행 중"이라는
+  뜻이다. interrupt, compact, recovery가
+  모두 같은 loop state를 직접 변경한다.
+end note
+
+note bottom of CX
+  연속성은 "이 thread id에 이 기록이 있다"는
+  뜻이다. resume과 audit은 살아 있는 loop가
+  아니라 index된 evidence를 사용한다.
+end note
+
+@enduml

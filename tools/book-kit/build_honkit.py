@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -22,8 +23,24 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def honkit_stage_root(book_dir: Path, locale: str | None) -> Path:
+    return book_dir / "_build" / "honkit-runtime" / (locale or "default")
+
+
+def clean_build_outputs(
+    book_dir: Path,
+    build_dir: Path,
+    locale: str | None,
+) -> None:
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+    stage_root = honkit_stage_root(book_dir, locale)
+    if stage_root.exists():
+        shutil.rmtree(stage_root)
+
+
 def stage_source(book_dir: Path, source_dir: Path, locale: str | None) -> Path:
-    stage_root = book_dir / "_build" / "honkit" / (locale or "default")
+    stage_root = honkit_stage_root(book_dir, locale)
     stage_src = stage_root / "src"
     if stage_root.exists():
         shutil.rmtree(stage_root)
@@ -45,6 +62,16 @@ def stage_source(book_dir: Path, source_dir: Path, locale: str | None) -> Path:
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source_path, dest_path)
 
+    if locale == "ko":
+        staged_meta = dict(meta)
+        structure = dict(staged_meta.get("structure", {}))
+        structure["readme"] = str(meta.get("readme_path", "README.md"))
+        staged_meta["structure"] = structure
+        (stage_src / "book.json").write_text(
+            json.dumps(staged_meta, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
     for shared_name in ("assets", "styles", "diagrams"):
         shared_path = book_dir / shared_name
         if not shared_path.exists():
@@ -55,7 +82,13 @@ def stage_source(book_dir: Path, source_dir: Path, locale: str | None) -> Path:
                 shutil.rmtree(dest_path)
             else:
                 dest_path.unlink()
-        dest_path.symlink_to(shared_path, target_is_directory=True)
+        if locale == "ko":
+            if shared_path.is_dir():
+                shutil.copytree(shared_path, dest_path)
+            else:
+                shutil.copy2(shared_path, dest_path)
+        else:
+            dest_path.symlink_to(shared_path, target_is_directory=True)
 
     return stage_src
 
@@ -102,11 +135,7 @@ def main() -> None:
     temp_root, preserved = preserve_locale_builds(book_dir, build_dir, args.locale)
     try:
         if args.clean:
-            if build_dir.exists():
-                shutil.rmtree(build_dir)
-            stage_root = book_dir / "_build" / "honkit" / (args.locale or "default")
-            if stage_root.exists():
-                shutil.rmtree(stage_root)
+            clean_build_outputs(book_dir, build_dir, args.locale)
 
         stage_src = stage_source(book_dir, source_dir, args.locale)
         build_dir.parent.mkdir(parents=True, exist_ok=True)

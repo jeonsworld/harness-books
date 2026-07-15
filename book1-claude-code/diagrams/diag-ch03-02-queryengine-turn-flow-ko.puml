@@ -1,0 +1,58 @@
+@startuml
+title QueryEngine Turn - SDK shell이 inner loop를 감싼다
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+[*] --> Accept
+
+state "입력 수락\nsubmitMessage(...)" as Accept #E8DDD0
+state "정규화\ntext + attachment" as Normalize
+state "Turn context 조립\nsystem / user / tool" as Assemble
+state "Inner query loop" as Inner #EFE6D8
+state "Stream 소비\nevent -> SDK" as Consume
+state "저장\ntranscript + replay marker" as Persist
+state "Session 업데이트\nmutableMessages 등" as Update #E8DDD0
+
+Accept --> Normalize
+Normalize --> Assemble
+Assemble --> Inner : query(...) 호출
+Inner --> Consume : stream event
+Consume --> Persist
+Persist --> Update
+Update --> [*]
+
+note right of Inner
+  QueryEngine이 직접 turn을 실행하는 것은
+  아니다. inner loop를 한 번 호출하고
+  loop 바깥 전체를 소유한다.
+end note
+
+note right of Update
+  session state는 turn 사이에 유지되며
+  inner loop에 미리 채워진 채로
+  다시 진입한다.
+end note
+
+@enduml
