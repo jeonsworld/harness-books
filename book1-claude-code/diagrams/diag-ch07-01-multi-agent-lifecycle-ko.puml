@@ -1,0 +1,74 @@
+@startuml
+scale 0.95
+title Multi-Agent Runtime Lifecycle - 생성하고 격리한 뒤 정리한다
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+[*] --> Decide
+
+state "Parent가 delegate 결정" as Decide #E8DDD0
+state "agent type +\nexecution mode 결정" as Resolve
+
+state "Child runtime" as Child {
+  state "격리된 child context 생성" as Build
+  state "child query loop 실행" as Run #EFE6D8
+  state "진행 추적 / output 수집" as Track
+
+  [*] --> Build
+  Build --> Run
+  Run --> Track
+}
+
+state "Remote task\n(handle 반환)" as Remote #EFE6D8
+state "완료 결과" as Outcome <<choice>>
+state "Coordinator synthesis" as Synth #E8DDD0
+state "failure / cancellation 전달" as Fail #F5EBDD
+state "Cleanup\ntracking 등록 해제" as Clean #F2E9D9
+
+Decide --> Resolve
+Resolve --> Child : local / worktree
+Resolve --> Remote : remote
+Child --> Outcome
+Remote --> Outcome
+Outcome --> Synth : child 완료
+Outcome --> Fail : abort / error
+Synth --> Clean
+Fail --> Clean
+Clean --> [*]
+
+note right of Child
+  Isolation:
+  복제된 file state / child abort controller
+  격리된 mutable set /
+  공유 cache-safe params
+end note
+
+note right of Synth
+  research는 delegate할 수 있지만
+  이해는 넘길 수 없다. Coordinator가
+  synthesis를 끝까지 책임진다.
+end note
+
+@enduml

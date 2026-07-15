@@ -14,7 +14,7 @@ from book_meta import (
     resolve_book_dir,
     resolve_source_dir,
 )
-from build_pandoc_book import build_book
+from build_pandoc_book import build_book, pdf_work_dir
 
 
 def run(args: list[str], *, cwd: Path | None = None) -> None:
@@ -22,6 +22,10 @@ def run(args: list[str], *, cwd: Path | None = None) -> None:
 
 
 def default_fonts(language: str) -> tuple[str, str | None, str]:
+    if language.startswith("ko"):
+        if sys.platform == "darwin":
+            return ("AppleMyungjo", "AppleMyungjo", "Menlo")
+        return ("Noto Serif CJK KR", "Noto Serif CJK KR", "Noto Sans Mono")
     if language.startswith("zh"):
         if sys.platform == "darwin":
             return ("Songti SC", "Songti SC", "Menlo")
@@ -62,10 +66,12 @@ def remove_path(path: Path) -> None:
         path.unlink()
 
 
-def clean_book_outputs(book_dir: Path, meta: dict) -> None:
+def clean_book_outputs(book_dir: Path, meta: dict, locale: str | None) -> None:
+    book_output_dir = pdf_work_dir(book_dir, locale)
     for rel_path in meta.get("outputs", {}).values():
         remove_path(book_dir / rel_path)
 
+    remove_path(book_output_dir)
     for rel_dir in ("_book", "_debug", "_texdebug"):
         remove_path(book_dir / rel_dir)
 
@@ -143,7 +149,12 @@ def render_title_page(meta: dict, cover_pdf_rel: str | None, release_items: list
     return "\n\n".join(pages) + ("\n" if pages else "")
 
 
-def render_header(documentclass: str, cjk_mainfont: str | None) -> str:
+def render_header(
+    documentclass: str,
+    cjk_mainfont: str | None,
+    *,
+    language: str = "",
+) -> str:
     lines = [
             r"\usepackage{graphicx}",
             r"\usepackage{etoolbox}",
@@ -214,7 +225,34 @@ def render_header(documentclass: str, cjk_mainfont: str | None) -> str:
             r"\makeatother",
             "",
     ]
-    if not documentclass.startswith("ctex") and cjk_mainfont:
+    if language.startswith("ko"):
+        lines.extend(
+            [
+                r"\usepackage{fvextra}",
+                r"% 긴 inline code와 fenced code를 본문 폭 안에서 줄바꿈한다.",
+                r"\fvset{breaklines=true,breakanywhere=true}",
+                r"\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines=true,breakanywhere=true}",
+                r"% 그림이 다음 section으로 넘어가 본문 순서를 깨뜨리지 않게 한다.",
+                r"\usepackage[section]{placeins}",
+                r"\usepackage{kotex}",
+            ]
+        )
+        if cjk_mainfont:
+            lines.append(
+                rf"\setmainhangulfont{{{escape_latex(cjk_mainfont)}}}"
+            )
+        lines.extend(
+            [
+                r"% 문서 class와 package 초기화 이후 자동 생성 label을 한국어로 고정한다.",
+                r"\AtBeginDocument{%",
+                r"  \renewcommand{\contentsname}{목차}%",
+                r"  \renewcommand{\figurename}{그림}%",
+                r"  \renewcommand{\tablename}{표}%",
+                r"}",
+                "",
+            ]
+        )
+    elif not documentclass.startswith("ctex") and cjk_mainfont:
         lines.extend(
             [
                 r"\usepackage{xeCJK}",
@@ -245,6 +283,7 @@ def ensure_cover_pdf(book_dir: Path, meta: dict, book_output_dir: Path) -> str |
 def main() -> None:
     args = parse_args(sys.argv[1:])
     book_dir = resolve_book_dir(args.book_dir)
+    book_output_dir = pdf_work_dir(book_dir, args.locale)
     meta = load_meta(book_dir, args.locale)
     source_dir = resolve_source_dir(book_dir, args.locale)
     release_items = release_display_items(book_dir, meta, draft=args.draft)
@@ -252,11 +291,10 @@ def main() -> None:
     documentclass = str(pdf_meta.get("documentclass", "ctexbook" if str(meta.get("language", "")).startswith("zh") else "book"))
 
     if args.clean or args.clean_generated:
-        clean_book_outputs(book_dir, meta)
+        clean_book_outputs(book_dir, meta, args.locale)
     if args.clean_generated:
         regenerate_diagrams(book_dir)
 
-    book_output_dir = book_dir / "_book"
     output_name = meta["outputs"].get("pdf") or meta["outputs"]["book_pdf"]
     output = book_dir / output_name
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -274,7 +312,10 @@ def main() -> None:
     mainfont = str(pdf_meta.get("mainfont") or os.environ.get("PDF_MAINFONT") or mainfont_default)
     cjk_mainfont = str(pdf_meta.get("cjk_mainfont") or os.environ.get("PDF_CJK_MAINFONT") or (cjk_mainfont_default or "")).strip() or None
     monofont = str(pdf_meta.get("monofont") or os.environ.get("PDF_MONOFONT") or monofont_default)
-    header_tex.write_text(render_header(documentclass, cjk_mainfont), encoding="utf-8")
+    header_tex.write_text(
+        render_header(documentclass, cjk_mainfont, language=language),
+        encoding="utf-8",
+    )
 
     pandoc_args = [
         "pandoc",

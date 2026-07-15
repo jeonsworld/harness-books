@@ -1,0 +1,63 @@
+@startuml
+title Context Budget - Threshold마다 정해진 동작을 실행한다
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+state "<b>Context source (같은 budget 사용)</b>\nCLAUDE.md / rules\npersistent memory\nsession memory\nconversation messages\n재주입된 tool output" as Sources #E8DDD0
+
+state "Budget 상태" as Budget {
+  state "정상\n< warning buffer" as Healthy #EFE6D8
+  state "경고\n>= warning buffer" as Warning #F2E9D9
+  state "Auto compact\n>= auto compact threshold" as Auto #F5EBDD
+  state "Error buffer\n>= error buffer" as Err #F5EBDD
+
+  Healthy --> Warning : budget 상승
+  Warning --> Auto : 계속 상승
+  Auto --> Err : compact 실패
+  Warning --> Healthy : snip / microcompact
+  Auto --> Healthy : auto compact 성공
+  Err --> Auto : compact retry
+}
+
+state "동작" as Actions {
+  state "snip / microcompact" as Snip
+  state "auto compact" as Ac
+  state "reactive compact\n또는 PTL 전달" as Reactive
+}
+
+Sources --> Healthy : turn마다 여기에 기록
+
+Warning --> Snip : 발동
+Auto --> Ac : 발동
+Err --> Reactive : 발동
+
+note right of Budget
+  governance의 핵심은 message 수가 아니다.
+  결합된 source가 어떤 threshold를 넘었고,
+  그 threshold가 어떤 동작을
+  결정적으로 trigger하는지다.
+end note
+
+@enduml

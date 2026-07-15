@@ -1,0 +1,62 @@
+@startuml
+title Query Loop Main Cycle - Turn 상태가 순환한다
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+[*] --> Prepare
+
+state "준비\nprefetch / boundary /\nbudget / snip / microcompact" as Prepare #F2E9D9
+state "차단 조건 확인\nhook / budget / guard" as Blocking #F5EBDD
+state "Model stream" as Model #EFE6D8
+state "Tool 실행\nStreamingToolExecutor" as Tools #EFE6D8
+state "Turn effect 반영" as Effects #F2E9D9
+state "Stop hooks" as Stop #E8DDD0
+state "Error 전달" as Error #F5EBDD
+
+Prepare --> Blocking : context 준비 완료
+Blocking --> Error : 한도 도달 / hook 차단
+Blocking --> Model : 통과
+Model --> Tools : tool_use
+Model --> Effects : text만
+Tools --> Effects : tool_result 병합
+Effects --> Prepare : 후속 turn
+Effects --> Stop : 안정적으로 완료
+Stop --> [*]
+Error --> [*]
+
+note right of Prepare
+  모든 turn은 여기서 시작한다.
+  후속 turn, recovery,
+  compact 재구성 뒤에도
+  loop는 준비 상태로 돌아온다.
+end note
+
+note right of Tools
+  tool_result를 다시 주입해야
+  turn 사이에서도 loop가
+  state를 유지할 수 있다.
+end note
+
+@enduml

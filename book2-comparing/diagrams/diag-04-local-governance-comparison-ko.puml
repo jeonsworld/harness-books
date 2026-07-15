@@ -1,0 +1,76 @@
+@startuml
+title local governance 생명주기 - session 범위와 설치된 제도를 비교한다
+
+skinparam backgroundColor transparent
+skinparam shadowing false
+skinparam dpi 120
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+top to bottom direction
+
+state "<b>Claude Code - 현장 기억형 governance</b>" as CC {
+  state "repository에서 작성\nCLAUDE.md / skill /\nhook / verify rule" as CC_Author #E8DDD0
+  state "session 시작 때 읽기" as CC_Read
+  state "살아 있는 loop에서 작동\nforkedAgent / hook /\nverification subagent" as CC_Active #EFE6D8
+  state "Transcript / analytics" as CC_Audit
+  state "repository에서 다시 편집" as CC_Edit
+
+  CC_Author -right-> CC_Read : session 시작
+  CC_Read -right-> CC_Active : 주입
+  CC_Active -down-> CC_Audit : evidence
+  CC_Audit -left-> CC_Edit : 빈틈 발견
+  CC_Edit -up-> CC_Author : loop 닫기
+}
+
+state "<b>Codex - 제도 장착형 governance</b>" as CX {
+  state "CODEX_HOME에 설치\nAGENTS.md / skill /\nhook event" as CX_Install #E8DDD0
+  state "Fingerprint /\n.system marker" as CX_FP
+  state "Mounted asset\nagentsys / threadmgr" as CX_Mount
+  state "Session / thread runtime" as CX_Runtime #EFE6D8
+  state "Thread record /\nhook event" as CX_Records
+  state "Version / 재설치" as CX_Version
+
+  CX_Install -right-> CX_FP : stamp
+  CX_FP -right-> CX_Mount : load
+  CX_Mount -right-> CX_Runtime : 활성화
+  CX_Runtime -down-> CX_Records : event
+  CX_Records -left-> CX_Version : 다음 변경 결정
+  CX_Version -up-> CX_Install : 재설치
+}
+
+CC -[hidden]-> CX
+
+note bottom of CC
+  governance 단위는 live session이다.
+  rule은 즉시 활성화된다. feedback은
+  빠르지만 여러 machine에 걸친
+  version control은 더 약하다.
+end note
+
+note bottom of CX
+  governance 단위는 설치된 asset이다.
+  rule에 stamp를 남기고 load하며 typed
+  event를 낸다. audit과 versioning은 쉽지만
+  session 중간의 변경은 더 느리다.
+end note
+
+@enduml

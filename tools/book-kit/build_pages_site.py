@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+from collections.abc import Iterator
 from html import escape, unescape as html_unescape
 from pathlib import Path
 from urllib.parse import quote
@@ -25,46 +26,14 @@ DEFAULT_REPOSITORY_URL = "https://github.com/wquguru/harness-books"
 SITE_LOCALES = (
     {"code": "zh-Hans", "prefix": "", "name": "中文"},
     {"code": "en", "prefix": "en", "name": "English"},
+    {"code": "ko", "prefix": "ko", "name": "한국어"},
 )
+SITE_LOCALE_BY_CODE = {item["code"]: item for item in SITE_LOCALES}
+DEFAULT_LOCALE = "zh-Hans"
 LOCALE_STORAGE_KEY = "harness-books-locale"
 
-
-def locale_config(locale: str) -> dict[str, str]:
-    if locale == "en":
-        return {
-            "home_label": "Home",
-            "download_pdf_label": "Download PDF",
-            "github_label": "GitHub",
-            "site_label": "Harness Books",
-            "switcher_aria": "Book switcher",
-            "further_reading_label": "Further Reading",
-            "prev_label": "Previous chapter",
-            "next_label": "Next chapter",
-            "cta_title": "This book stands on its own. AgentWay is a separate practice platform.",
-            "cta_body_default": "Harness Books already contains the full public text. Its goal is to explain the control structures and judgments behind harness design. AgentWay is related, but it is not the next chapter of this book. If you want to apply these methods in training, drills, and ongoing practice, you can explore it separately.",
-            "cta_body_book2": "This comparative book already lays out the key divergences between Claude Code and Codex. AgentWay is related, but it is not the next chapter of this book. If you want to apply these judgments in training, drills, and ongoing practice, you can explore it separately.",
-            "cta_primary": "Explore AgentWay",
-            "cta_secondary": "See Where It Fits",
-            "root_lang": "en",
-            "root_title": "Harness Books",
-            "root_description": "Two books on harness engineering: one on the runtime discipline behind Claude Code, and one comparing the harness philosophies of Claude Code and Codex.",
-            "hero_eyebrow": "Source-guided analysis of Claude Code and Codex",
-            "hero_title": "A two-book series on harness engineering for coding agents",
-            "repo_button": "View the GitHub repository",
-            "seo_what": "What Is Harness Engineering",
-            "seo_what_body": "Harness engineering is about control structure. It asks how the control plane, query loop, permissions, recovery, verification, state, and local governance work together to keep an agent system bounded and accountable.",
-            "seo_learn": "What You Will Learn",
-            "seo_learn_body": "These books cover the Claude Code runtime, Claude Code vs Codex, coding-agent architecture, recovery paths, verification discipline, approval policy, and context governance.",
-            "seo_agentway": "What Is AgentWay",
-            "seo_agentway_body": "Harness Books is the public home of these two books. AgentWay is a related but separate practice platform, not the hidden continuation of this site.",
-            "footer_note": "This site provides the full public text of both books. On desktop you can switch between books directly inside the reader. On mobile the navigation adapts to touch-friendly vertical layouts.",
-            "read_online_label": "Read Online",
-            "toc_label": "View Contents",
-            "book_cover_alt_suffix": "cover",
-            "og_footer_home": "HARNESS BOOKS / HOME",
-            "og_footer_book": "HARNESS BOOKS / EN EDITION",
-        }
-    return {
+LOCALE_CONFIGS = {
+    "zh-Hans": {
         "home_label": "首页",
         "download_pdf_label": "下载 PDF",
         "github_label": "GitHub",
@@ -73,6 +42,14 @@ def locale_config(locale: str) -> dict[str, str]:
         "further_reading_label": "延伸阅读",
         "prev_label": "回到上一章",
         "next_label": "继续阅读下一章",
+        "chapter_navigation_aria": "章节导航",
+        "official_books_aria": "正式书籍",
+        "harness_guide_aria": "Harness Engineering 指南",
+        "preview_label": "预览",
+        "search_results_template": "“{query}” 的搜索结果：{count} 条",
+        "no_search_results_template": "没有找到“{query}”的搜索结果",
+        "honkit_prev_page_label": "上一页",
+        "honkit_next_page_label": "下一页",
         "cta_title": "这本书可以独立阅读，AgentWay 是一个独立的实践平台。",
         "cta_body_default": "Harness Books 提供的是完整公开内容，重点是把 Harness 的控制结构与判断讲清楚。AgentWay 和这些主题相关，但它不是本书的后续章节；如果你想把这些方法继续用于训练、项目演练和持续实践，可以再单独了解它。",
         "cta_body_book2": "这本比较书已经把 Claude Code 与 Codex 的关键分歧完整展开。AgentWay 和这些主题相关，但它不是这本书的下一章；如果你想把这些判断继续用于训练、项目演练和持续实践，可以再单独了解它。",
@@ -96,41 +73,137 @@ def locale_config(locale: str) -> dict[str, str]:
         "book_cover_alt_suffix": "封面",
         "og_footer_home": "HARNESS BOOKS / HOME",
         "og_footer_book": "HARNESS BOOKS / ZH EDITION",
-    }
+        "agentway_url": "https://agentway.dev/zh",
+        "og_home_title": "Harness Engineering 的两条阅读路径",
+    },
+    "en": {
+        "home_label": "Home",
+        "download_pdf_label": "Download PDF",
+        "github_label": "GitHub",
+        "site_label": "Harness Books",
+        "switcher_aria": "Book switcher",
+        "further_reading_label": "Further Reading",
+        "prev_label": "Previous chapter",
+        "next_label": "Next chapter",
+        "chapter_navigation_aria": "Chapter navigation",
+        "official_books_aria": "Official books",
+        "harness_guide_aria": "Harness engineering guide",
+        "preview_label": "preview",
+        "search_results_template": '{count} results matching "{query}"',
+        "no_search_results_template": 'No results matching "{query}"',
+        "honkit_prev_page_label": "Previous page",
+        "honkit_next_page_label": "Next page",
+        "cta_title": "This book stands on its own. AgentWay is a separate practice platform.",
+        "cta_body_default": "Harness Books already contains the full public text. Its goal is to explain the control structures and judgments behind harness design. AgentWay is related, but it is not the next chapter of this book. If you want to apply these methods in training, drills, and ongoing practice, you can explore it separately.",
+        "cta_body_book2": "This comparative book already lays out the key divergences between Claude Code and Codex. AgentWay is related, but it is not the next chapter of this book. If you want to apply these judgments in training, drills, and ongoing practice, you can explore it separately.",
+        "cta_primary": "Explore AgentWay",
+        "cta_secondary": "See Where It Fits",
+        "root_lang": "en",
+        "root_title": "Harness Books",
+        "root_description": "Two books on harness engineering: one on the runtime discipline behind Claude Code, and one comparing the harness philosophies of Claude Code and Codex.",
+        "hero_eyebrow": "Source-guided analysis of Claude Code and Codex",
+        "hero_title": "A two-book series on harness engineering for coding agents",
+        "repo_button": "View the GitHub repository",
+        "seo_what": "What Is Harness Engineering",
+        "seo_what_body": "Harness engineering is about control structure. It asks how the control plane, query loop, permissions, recovery, verification, state, and local governance work together to keep an agent system bounded and accountable.",
+        "seo_learn": "What You Will Learn",
+        "seo_learn_body": "These books cover the Claude Code runtime, Claude Code vs Codex, coding-agent architecture, recovery paths, verification discipline, approval policy, and context governance.",
+        "seo_agentway": "What Is AgentWay",
+        "seo_agentway_body": "Harness Books is the public home of these two books. AgentWay is a related but separate practice platform, not the hidden continuation of this site.",
+        "footer_note": "This site provides the full public text of both books. On desktop you can switch between books directly inside the reader. On mobile the navigation adapts to touch-friendly vertical layouts.",
+        "read_online_label": "Read Online",
+        "toc_label": "View Contents",
+        "book_cover_alt_suffix": "cover",
+        "og_footer_home": "HARNESS BOOKS / HOME",
+        "og_footer_book": "HARNESS BOOKS / EN EDITION",
+        "agentway_url": "https://agentway.dev",
+        "og_home_title": "Two Reading Paths into Harness Engineering",
+    },
+    "ko": {
+        "home_label": "홈",
+        "download_pdf_label": "PDF 다운로드",
+        "github_label": "GitHub",
+        "site_label": "Harness Books",
+        "switcher_aria": "책 전환",
+        "further_reading_label": "더 읽기",
+        "prev_label": "이전 장",
+        "next_label": "다음 장",
+        "chapter_navigation_aria": "장 이동",
+        "official_books_aria": "공식 도서",
+        "harness_guide_aria": "Harness engineering 안내",
+        "preview_label": "미리보기",
+        "search_results_template": '"{query}" 검색 결과 {count}개',
+        "no_search_results_template": '"{query}" 검색 결과가 없습니다',
+        "honkit_prev_page_label": "이전 페이지",
+        "honkit_next_page_label": "다음 페이지",
+        "cta_title": "이 책은 독립적으로 읽을 수 있으며, AgentWay는 별도의 실습 플랫폼입니다.",
+        "cta_body_default": "Harness Books는 전체 공개 원문을 제공하며, Harness 설계의 control structure와 판단을 설명하는 데 집중합니다. AgentWay는 관련된 주제를 다루지만 이 책의 다음 장은 아닙니다. 이 방법을 훈련과 프로젝트 연습, 지속적인 실전에 적용하고 싶다면 별도로 살펴볼 수 있습니다.",
+        "cta_body_book2": "이 비교서는 Claude Code와 Codex의 핵심 차이를 모두 설명합니다. AgentWay는 관련된 주제를 다루지만 이 책의 다음 장은 아닙니다. 이러한 판단을 훈련과 프로젝트 연습, 지속적인 실전에 적용하고 싶다면 별도로 살펴볼 수 있습니다.",
+        "cta_primary": "AgentWay 살펴보기",
+        "cta_secondary": "활용 방식 보기",
+        "root_lang": "ko",
+        "root_title": "Harness Books",
+        "root_description": "Harness engineering을 다루는 두 권의 책입니다. 한 권은 Claude Code의 runtime discipline을 설명하고, 다른 한 권은 Claude Code와 Codex의 harness 철학을 비교합니다.",
+        "hero_eyebrow": "Claude Code와 Codex의 source-guided 분석",
+        "hero_title": "코딩 agent를 위한 Harness engineering 두 권 시리즈",
+        "repo_button": "GitHub 저장소 보기",
+        "seo_what": "Harness Engineering이란?",
+        "seo_what_body": "Harness engineering은 control structure를 다룹니다. control plane, query loop, permissions, recovery, verification, state와 local governance가 어떻게 함께 작동해 agent system의 경계와 책임을 유지하는지 묻습니다.",
+        "seo_learn": "이 책에서 배우는 것",
+        "seo_learn_body": "두 책은 Claude Code runtime, Claude Code와 Codex의 차이, coding-agent architecture, recovery path, verification discipline, approval policy와 context governance를 다룹니다.",
+        "seo_agentway": "AgentWay란?",
+        "seo_agentway_body": "Harness Books는 두 책의 전체 공개 원문을 제공하는 공식 사이트입니다. AgentWay는 관련된 별도 실습 플랫폼이며 이 사이트의 숨겨진 후속편이 아닙니다.",
+        "footer_note": "이 사이트에서는 두 권의 전체 공개 원문을 가입 없이 읽을 수 있습니다. 데스크톱에서는 reader 안에서 책과 언어를 전환할 수 있고, 모바일 navigation은 터치에 맞는 세로 layout으로 바뀝니다.",
+        "read_online_label": "온라인으로 읽기",
+        "toc_label": "목차 보기",
+        "book_cover_alt_suffix": "표지",
+        "og_footer_home": "HARNESS BOOKS / HOME",
+        "og_footer_book": "HARNESS BOOKS / KO EDITION",
+        "agentway_url": "https://agentway.dev",
+        "og_home_title": "Harness Engineering으로 들어가는 두 가지 읽기 경로",
+    },
+}
+
+
+def locale_config(locale: str) -> dict[str, str]:
+    try:
+        return dict(LOCALE_CONFIGS[locale])
+    except KeyError:
+        raise KeyError(f"unsupported locale: {locale}") from None
+
+
+def locale_entry(locale: str) -> dict[str, str]:
+    try:
+        return SITE_LOCALE_BY_CODE[locale]
+    except KeyError:
+        raise KeyError(f"unsupported locale: {locale}") from None
 
 
 def locale_prefix(locale: str) -> str:
-    for item in SITE_LOCALES:
-        if item["code"] == locale:
-            return item["prefix"]
-    return ""
+    return locale_entry(locale)["prefix"]
 
 
 def locale_name(locale: str) -> str:
-    for item in SITE_LOCALES:
-        if item["code"] == locale:
-            return item["name"]
-    return locale
+    return locale_entry(locale)["name"]
 
 
 def locale_code_to_prefix(locale: str) -> str:
-    for item in SITE_LOCALES:
-        if item["code"] == locale:
-            return item["prefix"]
-    return ""
+    return locale_prefix(locale)
 
 
 def detect_locale_from_path(path: str) -> str:
     normalized = path.strip("/")
-    if normalized == "en" or normalized.startswith("en/"):
-        return "en"
-    return "zh-Hans"
+    for item in SITE_LOCALES:
+        prefix = item["prefix"]
+        if prefix and (normalized == prefix or normalized.startswith(f"{prefix}/")):
+            return item["code"]
+    return DEFAULT_LOCALE
 
 
 def localized_book_target(current_slug: str, current_page: str, target_locale: str) -> str:
     target_prefix = locale_code_to_prefix(target_locale)
     book_root = Path(target_prefix) / current_slug if target_prefix else Path(current_slug)
-    normalized_page = current_page.strip()
+    normalized_page = current_page.strip().strip("/")
     if not normalized_page or normalized_page == ".":
         normalized_page = "index.html"
     return str(book_root / normalized_page)
@@ -140,6 +213,7 @@ LOCALE_SWITCH_SCRIPT = f"""
 <script>
 (function () {{
   var storageKey = {json.dumps(LOCALE_STORAGE_KEY)};
+  var localePrefixes = {json.dumps({item["code"]: item["prefix"] for item in SITE_LOCALES})};
 
   function safeLocalStorage() {{
     try {{
@@ -176,10 +250,11 @@ LOCALE_SWITCH_SCRIPT = f"""
     for (var index = 0; index < languages.length; index += 1) {{
       var value = String(languages[index] || "").toLowerCase();
       if (!value) continue;
+      if (value.indexOf("ko") === 0) return "ko";
       if (value.indexOf("zh") === 0) return "zh-Hans";
       if (value.indexOf("en") === 0) return "en";
     }}
-    return "zh-Hans";
+    return {json.dumps(DEFAULT_LOCALE)};
   }}
 
   document.addEventListener("click", function (event) {{
@@ -190,16 +265,24 @@ LOCALE_SWITCH_SCRIPT = f"""
 
   if (!document.documentElement.hasAttribute("data-hb-autodetect")) return;
 
-  var currentLocale = document.documentElement.getAttribute("data-locale") || "zh-Hans";
+  var currentLocale = document.documentElement.getAttribute("data-locale") || {json.dumps(DEFAULT_LOCALE)};
   var preferredLocale = readStoredLocale() || detectBrowserLocale();
+  if (!Object.prototype.hasOwnProperty.call(localePrefixes, preferredLocale)) return;
   if (!preferredLocale || preferredLocale === currentLocale) {{
     writeStoredLocale(currentLocale);
     return;
   }}
 
-  var targetPrefix = preferredLocale === "en" ? "/en/" : "/";
+  var preferredPrefix = localePrefixes[preferredLocale];
   var currentPath = window.location.pathname || "/";
-  if (currentPath !== "/" && currentPath !== "/index.html") return;
+  var indexDocument = "index.html";
+  var redirectRoot = currentPath.slice(-indexDocument.length) === indexDocument
+    ? currentPath.slice(0, -indexDocument.length)
+    : currentPath;
+  if (redirectRoot.slice(-1) !== "/") return;
+  var targetPrefix = preferredPrefix
+    ? redirectRoot + preferredPrefix + "/"
+    : redirectRoot;
   window.location.replace(targetPrefix);
 }})();
 </script>
@@ -233,6 +316,10 @@ BOOK_SWITCHER_CSS = """
     radial-gradient(circle at top left, rgba(187, 145, 94, 0.12), transparent 24%),
     radial-gradient(circle at right 12% top 10%, rgba(135, 89, 50, 0.10), transparent 18%),
     linear-gradient(180deg, var(--hb-page-bg) 0%, var(--hb-page-bg-soft) 100%);
+}
+
+html[lang="ko"] .book.with-site-switcher {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Noto Serif KR", "Noto Serif CJK KR", "Source Han Serif K", "Noto Serif SC", "Source Han Serif SC", serif;
 }
 
 .book.with-site-switcher .book-summary {
@@ -442,6 +529,12 @@ BOOK_SWITCHER_CSS = """
   background: #312015;
   border-color: #312015;
   color: #f8f4ea;
+}
+
+html[lang="ko"] .book.with-site-switcher .hb-inline-pager__eyebrow,
+html[lang="ko"] .book.with-site-switcher .hb-agentway-cta__eyebrow,
+html[lang="ko"] .book.with-site-switcher .hb-agentway-cta__link {
+  font-family: "Avenir Next", "Noto Sans KR", "Apple SD Gothic Neo", "Noto Sans SC", "PingFang SC", sans-serif;
 }
 
 .book.with-site-switcher #book-search-input {
@@ -756,6 +849,10 @@ body {
     radial-gradient(circle at top left, rgba(187, 145, 94, 0.16), transparent 26%),
     radial-gradient(circle at 85% 10%, rgba(120, 100, 76, 0.12), transparent 20%),
     linear-gradient(180deg, #f8f3ea 0%, #f1eadc 100%);
+}
+
+html[lang="ko"] body {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Noto Serif KR", "Noto Serif CJK KR", "Source Han Serif K", "Noto Serif SC", "Source Han Serif SC", serif;
 }
 
 a {
@@ -1152,6 +1249,20 @@ def load_book_metadata(book_dir: Path, locale: str) -> dict[str, str]:
                 "facts": ("Policy Layer", "State", "Local Rules"),
             },
         },
+        "ko": {
+            "book1-claude-code": {
+                "kicker": "Runtime Discipline",
+                "lede": "Claude Code의 runtime structure를 따라가며 control plane, continuity, recovery path와 verification 분담을 설명합니다.",
+                "summary": "전체 구조를 먼저 세우려는 독자에게 적합합니다. agent system에 Query Loop, permission check, context governance와 team rule이 왜 필요한지, 실패 뒤의 상태를 누가 수습하는지 살펴봅니다.",
+                "facts": ("Control Plane", "Query Loop", "Recovery"),
+            },
+            "book2-comparing": {
+                "kicker": "Comparative Harness",
+                "lede": "control plane, state, policy와 local governance를 기준으로 Claude Code와 Codex의 harness 접근을 비교합니다.",
+                "summary": "coding-agent 도구에 익숙하고 architecture의 차이와 선택 기준을 바로 확인하려는 독자에게 적합합니다. control, state discipline과 조직 규칙이 어느 layer에 놓이는지 비교합니다.",
+                "facts": ("Policy Layer", "State", "Local Rules"),
+            },
+        },
     }
     extras = extras_by_locale.get(locale, {}).get(book_dir.name, {})
     prefix = locale_prefix(locale)
@@ -1180,6 +1291,25 @@ def join_public_url(site_url: str, relative_path: str) -> str:
     if not site_url:
         return relative_path
     return f"{normalize_site_url(site_url)}/{relative_path.lstrip('/')}"
+
+
+def localized_site_path(relative_path: str, locale: str) -> str:
+    prefix = locale_prefix(locale)
+    normalized = relative_path.lstrip("/")
+    if not prefix:
+        return normalized
+    return f"{prefix}/{normalized}" if normalized else f"{prefix}/"
+
+
+def localized_alternate_urls(site_url: str, relative_path: str) -> dict[str, str]:
+    urls = {
+        item["code"]: join_public_url(
+            site_url, localized_site_path(relative_path, item["code"])
+        )
+        for item in SITE_LOCALES
+    }
+    urls["x-default"] = urls[DEFAULT_LOCALE]
+    return urls
 
 
 def collect_site_urls(dist_dir: Path) -> list[str]:
@@ -1237,13 +1367,27 @@ def build_og_svg(
     subtitle: str,
     footer: str,
     accent_mode: str = "single",
+    locale: str = DEFAULT_LOCALE,
 ) -> str:
+    locale_entry(locale)
+    if locale == "ko":
+        serif_fonts = (
+            "Iowan Old Style, Palatino Linotype, Noto Serif KR, "
+            "Noto Serif CJK KR, Noto Serif SC, serif"
+        )
+        sans_fonts = (
+            "Avenir Next, Noto Sans KR, Apple SD Gothic Neo, "
+            "Noto Sans SC, PingFang SC, sans-serif"
+        )
+    else:
+        serif_fonts = "Iowan Old Style, Palatino Linotype, Noto Serif SC, serif"
+        sans_fonts = "Avenir Next, PingFang SC, sans-serif"
     title_lines = split_title_lines(title, max_len=16)
     title_y = 340
     line_gap = 110
     title_text = "\n".join(
         f'<text x="110" y="{title_y + index * line_gap}" fill="#1f1812" '
-        f'font-family="Iowan Old Style, Palatino Linotype, Noto Serif SC, serif" '
+        f'font-family="{serif_fonts}" '
         f'font-size="78" font-weight="700">{escape(line)}</text>'
         for index, line in enumerate(title_lines)
     )
@@ -1269,11 +1413,11 @@ def build_og_svg(
   {accent_markup}
   <circle cx="1030" cy="120" r="180" fill="url(#glow)"/>
   <rect x="64" y="72" width="1072" height="486" rx="30" fill="rgba(255,252,246,0.72)" stroke="rgba(53,41,27,0.12)"/>
-  <text x="110" y="132" fill="#8b5b31" font-family="Avenir Next, PingFang SC, sans-serif" font-size="20" font-weight="700" letter-spacing="5">{escape(eyebrow.upper())}</text>
+  <text x="110" y="132" fill="#8b5b31" font-family="{sans_fonts}" font-size="20" font-weight="700" letter-spacing="5">{escape(eyebrow.upper())}</text>
   {title_text}
-  <text x="110" y="500" fill="#4f4337" font-family="Iowan Old Style, Palatino Linotype, Noto Serif SC, serif" font-size="30">{escape(subtitle)}</text>
+  <text x="110" y="500" fill="#4f4337" font-family="{serif_fonts}" font-size="30">{escape(subtitle)}</text>
   <line x1="110" y1="538" x2="1090" y2="538" stroke="rgba(139,91,49,0.28)" stroke-width="2"/>
-  <text x="110" y="580" fill="#736656" font-family="Avenir Next, PingFang SC, sans-serif" font-size="22" letter-spacing="2">{escape(footer)}</text>
+  <text x="110" y="580" fill="#736656" font-family="{sans_fonts}" font-size="22" letter-spacing="2">{escape(footer)}</text>
 </svg>
 """
 
@@ -1285,9 +1429,16 @@ def write_og_image(dist_dir: Path, relative_path: str, svg: str) -> None:
 
 
 def ensure_honkit_output(book_dir: Path, locale: str) -> Path:
+    locale_entry(locale)
     locale_build = book_dir / "_book" / locale
-    if locale != "zh-Hans" and (locale_build / "index.html").exists():
-        return locale_build
+    if locale != DEFAULT_LOCALE:
+        if (locale_build / "index.html").exists():
+            return locale_build
+        if locale == "ko":
+            raise SystemExit(
+                f"Missing Honkit output for {book_dir.name} locale {locale}. Build the site first with "
+                f"`python3 tools/book-kit/build_honkit.py {book_dir.name} --locale {locale}`."
+            )
     candidates = [
         book_dir / "_book",
         book_dir / book_dir.name / "_book",
@@ -1302,7 +1453,36 @@ def ensure_honkit_output(book_dir: Path, locale: str) -> Path:
     )
 
 
-def copy_book_output(book_dir: Path, target_dir: Path, locale: str) -> None:
+def resolve_pdf_output(book_dir: Path, pdf_path: str) -> tuple[Path, Path]:
+    declared_path = Path(pdf_path)
+    exported_dir = (book_dir / "exported").resolve()
+    source_pdf = (book_dir / declared_path).resolve()
+    try:
+        relative_pdf = source_pdf.relative_to(exported_dir)
+    except ValueError:
+        raise SystemExit(
+            f"Invalid PDF output path for {book_dir.name}: {pdf_path}. "
+            "The path must stay inside exported/."
+        ) from None
+    if not relative_pdf.parts or source_pdf.suffix.lower() != ".pdf":
+        raise SystemExit(
+            f"Invalid PDF output path for {book_dir.name}: {pdf_path}. "
+            "The declared output must be a PDF inside exported/."
+        )
+    if not source_pdf.is_file():
+        raise SystemExit(
+            f"Missing PDF output for {book_dir.name}: {pdf_path}. "
+            "Export the PDF before assembling the Pages site."
+        )
+    return source_pdf, relative_pdf
+
+
+def copy_book_output(
+    book_dir: Path,
+    target_dir: Path,
+    locale: str,
+    pdf_path: str = "",
+) -> None:
     source_dir = ensure_honkit_output(book_dir, locale)
     if target_dir.exists():
         shutil.rmtree(target_dir)
@@ -1322,21 +1502,41 @@ def copy_book_output(book_dir: Path, target_dir: Path, locale: str) -> None:
         target_assets = target_dir / "assets"
         if target_assets.exists():
             shutil.rmtree(target_assets)
-        shutil.copytree(assets_dir, target_assets)
+        asset_ignore = (
+            shutil.ignore_patterns("*-ko.*") if locale != "ko" else None
+        )
+        shutil.copytree(assets_dir, target_assets, ignore=asset_ignore)
 
     diagrams_dir = book_dir / "diagrams"
     if diagrams_dir.exists():
         target_diagrams = target_dir / "diagrams"
         if target_diagrams.exists():
             shutil.rmtree(target_diagrams)
-        shutil.copytree(diagrams_dir, target_diagrams, ignore=shutil.ignore_patterns("*.puml"))
+        diagram_ignores = ["*.puml"]
+        if locale != "ko":
+            diagram_ignores.append("*-ko.*")
+        shutil.copytree(
+            diagrams_dir,
+            target_diagrams,
+            ignore=shutil.ignore_patterns(*diagram_ignores),
+        )
 
-    exported_dir = book_dir / "exported"
-    if exported_dir.exists():
-        target_exported = target_dir / "exported"
-        if target_exported.exists():
-            shutil.rmtree(target_exported)
-        shutil.copytree(exported_dir, target_exported)
+    if locale != "ko":
+        exported_dir = book_dir / "exported"
+        if exported_dir.exists():
+            target_exported = target_dir / "exported"
+            if target_exported.exists():
+                shutil.rmtree(target_exported)
+            shutil.copytree(
+                exported_dir,
+                target_exported,
+                ignore=shutil.ignore_patterns("*-ko*"),
+            )
+    elif pdf_path:
+        source_pdf, relative_pdf = resolve_pdf_output(book_dir, pdf_path)
+        target_pdf = target_dir / "exported" / relative_pdf
+        target_pdf.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_pdf, target_pdf)
 
 
 def build_switcher_markup(
@@ -1348,7 +1548,8 @@ def build_switcher_markup(
 ) -> str:
     strings = locale_config(locale)
     current_prefix = locale_prefix(locale)
-    current_dir = str(Path(current_prefix) / current_slug) if current_prefix else current_slug
+    book_dir = Path(current_prefix) / current_slug if current_prefix else Path(current_slug)
+    current_dir = str(book_dir / Path(current_page.strip("/")).parent)
     home_target = str(Path(current_prefix) / "index.html") if current_prefix else "index.html"
     link_parts = [
         f'<a class="hb-site-switcher__link" href="{escape(relative_href(current_dir, home_target))}">{escape(strings["home_label"])}</a>'
@@ -1403,6 +1604,14 @@ def build_switcher_markup(
     )
 
 
+def iter_reader_html(book_publish_dir: Path) -> Iterator[Path]:
+    for html_path in book_publish_dir.rglob("*.html"):
+        relative_parts = html_path.relative_to(book_publish_dir).parts
+        if "gitbook" in relative_parts or relative_parts[:1] == ("exported",):
+            continue
+        yield html_path
+
+
 def inject_switcher(
     book_publish_dir: Path,
     current_slug: str,
@@ -1410,11 +1619,11 @@ def inject_switcher(
     repository_url: str,
     locale: str,
 ) -> None:
-    for html_path in book_publish_dir.rglob("*.html"):
-        if "gitbook" in html_path.parts:
-            continue
+    for html_path in iter_reader_html(book_publish_dir):
         html = html_path.read_text(encoding="utf-8")
+        html = localize_honkit_chrome(html, locale)
         if "hb-site-switcher" in html:
+            html_path.write_text(html, encoding="utf-8")
             continue
         current_page = html_path.relative_to(book_publish_dir).as_posix()
         switcher_markup = build_switcher_markup(
@@ -1438,14 +1647,46 @@ def inject_switcher(
         html_path.write_text(html, encoding="utf-8")
 
 
+def localize_honkit_chrome(html: str, locale: str) -> str:
+    if locale != "ko":
+        return html
+    strings = locale_config(locale)
+    count_markup = "<span class='search-results-count'></span>"
+    query_markup = "<span class='search-query'></span>"
+    html = html.replace(
+        f'{count_markup} results matching "{query_markup}"',
+        strings["search_results_template"].format(
+            count=count_markup,
+            query=query_markup,
+        ),
+    )
+    html = html.replace(
+        f'No results matching "{query_markup}"',
+        strings["no_search_results_template"].format(query=query_markup),
+    )
+    for source, target in (
+        ("Previous page", strings["honkit_prev_page_label"]),
+        ("Next page", strings["honkit_next_page_label"]),
+    ):
+        html = re.sub(
+            rf'aria-label="{re.escape(source)}: ([^"]+)"',
+            lambda match, label=target: (
+                f'aria-label="{escape(label)}: {match.group(1)}"'
+            ),
+            html,
+        )
+    return html
+
+
 def build_agentway_cta(book: dict[str, str], locale: str) -> str:
     strings = locale_config(locale)
     title = strings["cta_title"]
     body = strings["cta_body_book2"] if book["slug"] == "book2-comparing" else strings["cta_body_default"]
-    agentway_base = "https://agentway.dev" if locale == "en" else "https://agentway.dev/zh"
+    agentway_base = strings["agentway_url"]
     pricing_url = f"{agentway_base}/pricing"
+    aria_label = strings["further_reading_label"] if locale == "ko" else "Further Reading"
     return (
-        '<aside class="hb-agentway-cta" aria-label="Further Reading">'
+        f'<aside class="hb-agentway-cta" aria-label="{escape(aria_label)}">'
         f'<p class="hb-agentway-cta__eyebrow">{escape(strings["further_reading_label"])}</p>'
         f"<h3>{escape(title)}</h3>"
         f"<p>{escape(body)}</p>"
@@ -1500,7 +1741,12 @@ def build_inline_pager(html: str, locale: str) -> str:
 
     if not links:
         return ""
-    return '<nav class="hb-inline-pager" aria-label="Chapter navigation">' + "".join(links) + "</nav>"
+    aria_label = strings["chapter_navigation_aria"] if locale == "ko" else "Chapter navigation"
+    return (
+        f'<nav class="hb-inline-pager" aria-label="{escape(aria_label)}">'
+        + "".join(links)
+        + "</nav>"
+    )
 
 
 def build_endcap(html: str, book: dict[str, str], locale: str) -> str:
@@ -1510,9 +1756,7 @@ def build_endcap(html: str, book: dict[str, str], locale: str) -> str:
 
 
 def inject_agentway_cta(book_publish_dir: Path, book: dict[str, str], locale: str) -> None:
-    for html_path in book_publish_dir.rglob("*.html"):
-        if "gitbook" in html_path.parts:
-            continue
+    for html_path in iter_reader_html(book_publish_dir):
         html = html_path.read_text(encoding="utf-8")
         endcap = build_endcap(html, book, locale)
         if '<div class="hb-endcap">' in html:
@@ -1557,9 +1801,7 @@ def extract_body_h1_text(html: str) -> str | None:
 
 
 def sync_page_titles(book_publish_dir: Path, book: dict[str, str]) -> None:
-    for html_path in book_publish_dir.rglob("*.html"):
-        if "gitbook" in html_path.parts:
-            continue
+    for html_path in iter_reader_html(book_publish_dir):
         html = html_path.read_text(encoding="utf-8")
         body_h1 = extract_body_h1_text(html)
         if not body_h1:
@@ -1590,15 +1832,49 @@ def inject_social_meta(
     page_url: str,
     image_url: str,
     image_alt: str,
+    alternate_urls: dict[str, str] | None = None,
 ) -> str:
+    if alternate_urls is not None:
+        html = re.sub(
+            r'\s*<link\b(?=[^>]*\brel=["\'](?:canonical|alternate)["\'])[^>]*>',
+            "",
+            html,
+            flags=re.I,
+        )
+        social_meta_names = (
+            "og:type",
+            "og:site_name",
+            "og:title",
+            "og:description",
+            "og:url",
+            "og:image",
+            "og:image:alt",
+            "twitter:card",
+            "twitter:title",
+            "twitter:description",
+            "twitter:image",
+            "twitter:image:alt",
+        )
+        social_meta_pattern = "|".join(re.escape(name) for name in social_meta_names)
+        html = re.sub(
+            rf'\s*<meta\b(?=[^>]*(?:property|name)=["\'](?:{social_meta_pattern})["\'])[^>]*>',
+            "",
+            html,
+            flags=re.I,
+        )
     html = re.sub(
         r'<meta name="description" content="[^"]*"\s*/?>',
         f'<meta name="description" content="{escape(description)}">',
         html,
         count=1,
     )
+    alternate_links = "\n".join(
+        f'    <link rel="alternate" hreflang="{escape(hreflang)}" href="{escape(url)}">'
+        for hreflang, url in (alternate_urls or {}).items()
+    )
+    alternate_block = f"\n{alternate_links}" if alternate_links else ""
     meta_block = f"""
-    <link rel="canonical" href="{escape(page_url)}">
+    <link rel="canonical" href="{escape(page_url)}">{alternate_block}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Harness Books">
     <meta property="og:title" content="{escape(page_title)}">
@@ -1637,31 +1913,42 @@ def inject_book_social_meta(
     site_url: str,
     dist_dir: Path,
 ) -> None:
+    strings = locale_config(book["locale"])
+    is_korean = book["locale"] == "ko"
     description = book.get("lede") or book.get("description") or book["title"]
     book_root = (
         f'{book["locale_prefix"]}/{book["slug"]}/'
         if book["locale_prefix"]
         else f'{book["slug"]}/'
     )
-    for html_path in book_publish_dir.rglob("*.html"):
-        if "gitbook" in html_path.parts:
-            continue
+    for html_path in iter_reader_html(book_publish_dir):
         html = html_path.read_text(encoding="utf-8")
         title_start = html.find("<title>")
         title_end = html.find("</title>", title_start + 7)
         page_title = book["title"]
         if title_start != -1 and title_end != -1:
             page_title = html[title_start + 7:title_end].strip()
-        if 'property="og:title"' in html or 'name="twitter:title"' in html:
-            continue
-        relative_html = html_path.relative_to(dist_dir).as_posix()
-        page_dir = relative_html.rsplit("/", 1)[0] if "/" in relative_html else ""
-        stem = Path(relative_html).stem
-        page_url = join_public_url(
-            site_url,
-            book_root if stem == "index" else relative_html,
-        )
-        og_relative = f"{OG_DIRNAME}/{book['slug']}/{safe_stem(stem)}.svg"
+        relative_page = html_path.relative_to(book_publish_dir).as_posix()
+        relative_route = relative_page
+        if Path(relative_page).name == "index.html":
+            parent = Path(relative_page).parent.as_posix()
+            relative_route = "" if parent == "." else f"{parent}/"
+        page_route = f'{book["slug"]}/{relative_route}'
+        alternate_urls = localized_alternate_urls(site_url, page_route)
+        page_url = alternate_urls[book["locale"]]
+        if is_korean:
+            og_page = Path(relative_page).with_suffix(".svg").as_posix()
+            og_relative = (
+                f"{OG_DIRNAME}/{book['locale']}/{book['slug']}/{og_page}"
+            )
+            og_footer = strings["og_footer_book"]
+            breadcrumb_home = localized_alternate_urls(site_url, "")[book["locale"]]
+        else:
+            relative_html = html_path.relative_to(dist_dir).as_posix()
+            stem = Path(relative_html).stem
+            og_relative = f"{OG_DIRNAME}/{book['slug']}/{safe_stem(stem)}.svg"
+            og_footer = "HARNESS BOOKS / ZEN EDITION"
+            breadcrumb_home = join_public_url(site_url, "")
         write_og_image(
             dist_dir,
             og_relative,
@@ -1669,8 +1956,9 @@ def inject_book_social_meta(
                 eyebrow=book["kicker"] or "Harness Books",
                 title=page_title,
                 subtitle=book["title"],
-                footer="HARNESS BOOKS / ZEN EDITION",
+                footer=og_footer,
                 accent_mode="single" if book["slug"] == "book1-claude-code" else "split",
+                locale=book["locale"],
             ),
         )
         html = inject_social_meta(
@@ -1679,7 +1967,8 @@ def inject_book_social_meta(
             description=description,
             page_url=page_url,
             image_url=join_public_url(site_url, og_relative),
-            image_alt=f"{book['title']} {locale_config(book['locale'])['book_cover_alt_suffix']}",
+            image_alt=f"{book['title']} {strings['book_cover_alt_suffix']}",
+            alternate_urls=alternate_urls,
         )
         html = inject_json_ld(
             html,
@@ -1727,7 +2016,7 @@ def inject_book_social_meta(
                         "@type": "ListItem",
                         "position": 1,
                         "name": "Harness Books",
-                        "item": join_public_url(site_url, ""),
+                        "item": breadcrumb_home,
                     },
                     {
                         "@type": "ListItem",
@@ -1749,7 +2038,14 @@ def inject_book_social_meta(
 
 def make_index_html(books: list[dict[str, str]], repository_url: str, locale: str) -> str:
     strings = locale_config(locale)
+    official_books_aria = (
+        strings["official_books_aria"] if locale == "ko" else "Official books"
+    )
+    harness_guide_aria = (
+        strings["harness_guide_aria"] if locale == "ko" else "Harness engineering guide"
+    )
     current_prefix = locale_prefix(locale)
+    agentway_base = strings["agentway_url"]
     cards = []
     for index, book in enumerate(books, start=1):
         facts_html = "".join(
@@ -1826,10 +2122,10 @@ def make_index_html(books: list[dict[str, str]], repository_url: str, locale: st
         <a class="button button--secondary" href="{escape(repository_url)}" target="_blank" rel="noopener noreferrer">{escape(strings["repo_button"])}</a>
       </div>
     </section>
-    <section class="library" aria-label="Official books">
+    <section class="library" aria-label="{escape(official_books_aria)}">
       {cards_html}
     </section>
-    <section class="seo-sections" aria-label="Harness engineering guide">
+    <section class="seo-sections" aria-label="{escape(harness_guide_aria)}">
       <article class="seo-block">
         <h3>{escape(strings["seo_what"])}</h3>
         <p>{escape(strings["seo_what_body"])}</p>
@@ -1842,8 +2138,8 @@ def make_index_html(books: list[dict[str, str]], repository_url: str, locale: st
         <h3>{escape(strings["seo_agentway"])}</h3>
         <p>{escape(strings["seo_agentway_body"])}</p>
         <div class="seo-block__actions">
-          <a class="button button--primary" href="{escape('https://agentway.dev' if locale == 'en' else 'https://agentway.dev/zh')}">{escape(strings["cta_primary"])}</a>
-          <a class="button button--secondary" href="{escape(('https://agentway.dev' if locale == 'en' else 'https://agentway.dev/zh') + '/pricing')}">{escape(strings["cta_secondary"])}</a>
+          <a class="button button--primary" href="{escape(agentway_base)}">{escape(strings["cta_primary"])}</a>
+          <a class="button button--secondary" href="{escape(agentway_base + '/pricing')}">{escape(strings["cta_secondary"])}</a>
         </div>
       </article>
     </section>
@@ -1867,25 +2163,42 @@ def write_root_files(
     locale_dir = dist_dir if not prefix else dist_dir / prefix
     locale_dir.mkdir(parents=True, exist_ok=True)
     index_html = make_index_html(books, repository_url, locale)
-    root_og_relative = f"{OG_DIRNAME}/{'site-home' if not prefix else f'site-home-{prefix}'}.svg"
+    alternate_urls = localized_alternate_urls(site_url, "")
+    page_url = alternate_urls[locale]
+    if locale == "ko":
+        root_og_relative = f"{OG_DIRNAME}/{locale}/site-home.svg"
+        og_home_title = strings["og_home_title"]
+        image_alt = f'{strings["root_title"]} {strings["preview_label"]}'
+    else:
+        root_og_relative = (
+            f"{OG_DIRNAME}/{'site-home' if not prefix else f'site-home-{prefix}'}.svg"
+        )
+        og_home_title = (
+            "Harness Engineering 的两条阅读路径"
+            if locale == "zh-Hans"
+            else "Two Reading Paths into Harness Engineering"
+        )
+        image_alt = f'{strings["root_title"]} preview'
     write_og_image(
         dist_dir,
         root_og_relative,
         build_og_svg(
             eyebrow="Harness Books",
-            title="Harness Engineering 的两条阅读路径" if locale == "zh-Hans" else "Two Reading Paths into Harness Engineering",
+            title=og_home_title,
             subtitle="Claude Code / Codex / Control Plane / Recovery / Policy",
             footer=strings["og_footer_home"],
             accent_mode="split",
+            locale=locale,
         ),
     )
     index_html = inject_social_meta(
         index_html,
         page_title=strings["root_title"],
         description=strings["root_description"],
-        page_url=join_public_url(site_url, f"{prefix}/" if prefix else ""),
+        page_url=page_url,
         image_url=join_public_url(site_url, root_og_relative),
-        image_alt=f'{strings["root_title"]} preview',
+        image_alt=image_alt,
+        alternate_urls=alternate_urls,
     )
     index_html = inject_json_ld(
         index_html,
@@ -1893,7 +2206,7 @@ def write_root_files(
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": strings["root_title"],
-            "url": join_public_url(site_url, f"{prefix}/" if prefix else ""),
+            "url": page_url,
             "description": strings["root_description"],
             "publisher": {
                 "@type": "Organization",
@@ -1948,7 +2261,7 @@ def main() -> None:
             book_dir = REPO_ROOT / book["slug"]
             base_dir = dist_dir if not prefix else dist_dir / prefix
             target_dir = base_dir / book["slug"]
-            copy_book_output(book_dir, target_dir, locale)
+            copy_book_output(book_dir, target_dir, locale, book["pdf_path"])
             inject_switcher(target_dir, book["slug"], books, repository_url, locale)
             inject_agentway_cta(target_dir, book, locale)
             sync_page_titles(target_dir, book)

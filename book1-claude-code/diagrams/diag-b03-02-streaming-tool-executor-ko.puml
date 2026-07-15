@@ -1,0 +1,62 @@
+@startuml
+title StreamingToolExecutor - Tool별 상태 전이
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+[*] --> Queued
+
+state "대기" as Queued
+state "실행 조건 확인\ncanExecuteTool? +\npermission 확인" as Gated #F5EBDD
+state "실행 중" as Executing #EFE6D8
+state "진행 상태\nstream update" as Progress
+state "완료" as Completed #EFE6D8
+state "안전한 순서로\n전달" as Yielded #E8DDD0
+state "Synthetic Error\ndeny / abort /\nsibling 실패" as Synth #F5EBDD
+
+Queued --> Gated : 실행 가능성 확인
+Gated --> Executing : 허용됨
+Gated --> Synth : 거부됨 / 준비 안 됨
+Executing --> Progress : 일부 output
+Progress --> Executing : resume
+Executing --> Completed : 완료
+Executing --> Synth : interrupt / abort
+Completed --> Yielded : 순서대로 전달
+Synth --> Yielded : tool_result로 주입
+
+Yielded --> [*]
+
+note right of Yielded
+  실행 완료 순서와 관계없이
+  전달 순서는 assistant의
+  tool_use block 순서와 같다.
+end note
+
+note right of Synth
+  실패를 상위로 throw하지 않고
+  tool_result로 바꾸므로 loop가
+  계속 진행될 수 있다.
+end note
+
+@enduml

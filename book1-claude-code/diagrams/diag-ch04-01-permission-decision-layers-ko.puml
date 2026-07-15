@@ -1,0 +1,72 @@
+@startuml
+title Permission Decision Layers - 먼저 결정한 계층에서 즉시 종료한다
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam activity {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+  DiamondBackgroundColor #F5EBDD
+  DiamondBorderColor #8C2721
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+start
+
+:Tool 요청;
+
+if (rules 계층) then (강제 deny)
+  :DENY; <<#F5EBDD>>
+  stop
+else (다음)
+endif
+
+if (mode 계층) then (즉시 allow)
+  :ALLOW; <<#EFE6D8>>
+  stop
+else (다음)
+endif
+
+if (자동 검사\nclassifier / hooks / policy) then (명확한 allow)
+  :ALLOW; <<#EFE6D8>>
+  stop
+elseif (명확한 deny) then (deny)
+  :DENY; <<#F5EBDD>>
+  stop
+else (모호함)
+endif
+
+:대화형 approval\n(runtime이 결정하면\n안 되는 경우에만);
+
+if (사용자가 결정) then (allow)
+  :ALLOW; <<#EFE6D8>>
+  stop
+else (deny)
+  :DENY; <<#F5EBDD>>
+  stop
+endif
+
+note right
+  각 계층은 즉시 결정을 끝낼 수 있다.
+  앞 계층이 결정하지 못할 때만
+  다음 계층이 실행된다. model의 의도는
+  사용자의 authorization이 아니다.
+end note
+
+@enduml

@@ -34,23 +34,36 @@ jobs:
             librsvg2-bin \
             fonts-noto-cjk \
             fonts-noto-core \
+            lmodern \
+            poppler-utils \
             texlive-latex-extra \
+            texlive-fonts-recommended \
             texlive-xetex \
-            texlive-lang-chinese
+            texlive-lang-chinese \
+            texlive-lang-korean
+
+      - name: Validate tooling and Korean content
+        run: |
+          python3 -m unittest discover -s tools/book-kit/tests -v
+          python3 tools/book-kit/validate_locales.py --locale ko book1-claude-code book2-comparing
 
       - name: Build Honkit sites
         run: |
           python3 tools/book-kit/build_honkit.py book1-claude-code
           python3 tools/book-kit/build_honkit.py book1-claude-code --locale en
+          python3 tools/book-kit/build_honkit.py book1-claude-code --locale ko
           python3 tools/book-kit/build_honkit.py book2-comparing
           python3 tools/book-kit/build_honkit.py book2-comparing --locale en
+          python3 tools/book-kit/build_honkit.py book2-comparing --locale ko
 
       - name: Build print HTML
         run: |
           python3 tools/book-kit/build_print_html.py book1-claude-code
           python3 tools/book-kit/build_print_html.py book1-claude-code --locale en
+          python3 tools/book-kit/build_print_html.py book1-claude-code --locale ko
           python3 tools/book-kit/build_print_html.py book2-comparing
           python3 tools/book-kit/build_print_html.py book2-comparing --locale en
+          python3 tools/book-kit/build_print_html.py book2-comparing --locale ko
 
       - name: Export bilingual PDFs
         env:
@@ -63,25 +76,62 @@ jobs:
           python3 tools/book-kit/export_pdf.py book2-comparing
           python3 tools/book-kit/export_pdf.py book2-comparing --locale en
 
+      - name: Export Korean PDFs
+        run: |
+          python3 tools/book-kit/export_pdf.py book1-claude-code --locale ko
+          python3 tools/book-kit/export_pdf.py book2-comparing --locale ko
+
+      - name: Verify Korean PDF content and fonts
+        run: |
+          python3 tools/book-kit/verify_pdf.py \
+            book1-claude-code/exported/book1-claude-code-ko.pdf \
+            --summary book1-claude-code/locales/ko/SUMMARY.md \
+            --contains "Claude Code 설계 가이드" \
+            --contains "그림 1:" \
+            --body-contains "들어가며" \
+            --body-contains "제6장 오류와 recovery: 실패 뒤에도 계속 작업하는 agent 시스템" \
+            --body-contains "부록 C Source map: 각 장의 근거가 되는 파일"
+          python3 tools/book-kit/verify_pdf.py \
+            book2-comparing/exported/book2-comparing-ko.pdf \
+            --summary book2-comparing/locales/ko/SUMMARY.md \
+            --contains "Harness 설계 철학" \
+            --contains "그림 1:" \
+            --body-contains "들어가며" \
+            --body-contains "제4장 tool, sandbox, policy language: model이 너무 빨리 실행하지 못하게 막는 주체" \
+            --body-contains "부록 B Checklist: Harness가 Claude Code, Codex, 미완성 prototype 중 어디에 가까운지 판단하는 법"
+
       - name: Assemble unified Pages site
         env:
           SITE_URL: https://harness-books.agentway.dev
           CUSTOM_DOMAIN: harness-books.agentway.dev
         run: python3 tools/book-kit/build_pages_site.py
 
-      - name: Verify bilingual outputs
+      - name: Verify all locale outputs
         run: |
           test -f book1-claude-code/_book/index.html
           test -f book1-claude-code/_book/en/index.html
+          test -f book1-claude-code/_book/ko/index.html
           test -f book2-comparing/_book/index.html
           test -f book2-comparing/_book/en/index.html
+          test -f book2-comparing/_book/ko/index.html
           test -f book1-claude-code/exported/book1-claude-code.pdf
           test -f book1-claude-code/exported/book1-claude-code-en.pdf
+          test -f book1-claude-code/exported/book1-claude-code-ko.pdf
           test -f book2-comparing/exported/book2-comparing.pdf
           test -f book2-comparing/exported/book2-comparing-en.pdf
+          test -f book2-comparing/exported/book2-comparing-ko.pdf
           test -f dist/index.html
           test -f dist/en/index.html
+          test -f dist/ko/index.html
           test -f dist/book1-claude-code/index.html
           test -f dist/en/book1-claude-code/index.html
+          test -f dist/ko/book1-claude-code/index.html
           test -f dist/book2-comparing/index.html
           test -f dist/en/book2-comparing/index.html
+          test -f dist/ko/book2-comparing/index.html
+          test -f dist/book1-claude-code/exported/book1-claude-code.pdf
+          test -f dist/en/book1-claude-code/exported/book1-claude-code-en.pdf
+          test -f dist/ko/book1-claude-code/exported/book1-claude-code-ko.pdf
+          test -f dist/book2-comparing/exported/book2-comparing.pdf
+          test -f dist/en/book2-comparing/exported/book2-comparing-en.pdf
+          test -f dist/ko/book2-comparing/exported/book2-comparing-ko.pdf

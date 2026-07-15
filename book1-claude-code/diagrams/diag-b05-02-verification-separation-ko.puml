@@ -1,0 +1,69 @@
+@startuml
+title Verification Separation - 변경과 증명을 독립된 FSM으로 분리한다
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+state "Coordinator" as Coord #E8DDD0
+
+state "Implementation Worker" as Impl {
+  state "변경 계획" as IPlan
+  state "변경 적용" as IApply
+  state "Self-check\n(build / typecheck)" as ISelf
+  state "변경 보고" as IReport
+
+  [*] --> IPlan
+  IPlan --> IApply
+  IApply --> ISelf
+  ISelf --> IReport
+  IReport --> [*]
+}
+
+state "Verification Worker" as Verify {
+  state "변경을 evidence로 읽기" as VRead
+  state "독립 probe / test 실행" as VRun
+  state "claim과 대조" as VContrast
+  state "증명 또는\n실패 경계 보고" as VReport
+
+  [*] --> VRead
+  VRead --> VRun
+  VRun --> VContrast
+  VContrast --> VReport
+  VReport --> [*]
+}
+
+Coord --> Impl : implementation task
+Impl --> Coord : "변경을 마쳤다"
+Coord --> Verify : verification task\n(새 context)
+Verify --> Coord : "올바르다 / 올바르지 않다"
+
+note bottom of Verify
+  Verification은 implementation worker의
+  context, memory, claim set을 물려받아서는
+  안 된다. 그렇지 않으면 system은
+  "변경을 마쳤다"를 "이제 올바르다"로
+  착각한다.
+end note
+
+@enduml

@@ -1,0 +1,66 @@
+@startuml
+title Recovery Decision Paths - 비용이 가장 낮은 해결책부터 적용한다
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam activity {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+  DiamondBackgroundColor #F5EBDD
+  DiamondBorderColor #8C2721
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+start
+
+:복구 가능한 failure 감지;
+
+if (prompt가 너무 긴가?) then (예)
+  :collapse drain\n(local, 저비용);
+  if (해결됐는가?) then (예)
+  else (아니요)
+    :Reactive compact\n(1회);
+  endif
+elseif (max_output_tokens?) then (truncate)
+  if (낮은 비용으로 cap 확대?) then (예)
+    :cap 확대\nrecap 없이 계속;
+  else (아니요)
+    :resume meta 주입;
+  endif
+else (API / hook 실패)
+  :retry / abort /\n복구 불가 분류;
+endif
+
+if (budget 소진\n또는 guard 작동?) then (중지)
+  :Error 전달; <<#F5EBDD>>
+  end
+else (계속)
+  :query loop 재진입;
+  stop
+endif
+
+note right
+  recovery는 계층적이다.
+  - 먼저 local collapse
+  - 나중에 무거운 summary
+  - 저비용 선택지가 소진되어야 error 전달
+  같은 순서를 retry와 compact에도 적용한다.
+end note
+
+@enduml

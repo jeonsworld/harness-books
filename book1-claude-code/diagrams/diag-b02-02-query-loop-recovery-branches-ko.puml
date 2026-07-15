@@ -1,0 +1,73 @@
+@startuml
+title Query Loop Recovery Branches - 통제된 우회 경로
+
+skinparam backgroundColor #F7F1E6
+skinparam shadowing false
+skinparam dpi 130
+skinparam defaultFontName Noto Serif CJK KR
+skinparam defaultFontSize 14
+skinparam TitleFontSize 19
+skinparam TitleFontColor #161616
+skinparam NoteFontSize 12
+skinparam ArrowFontSize 12
+skinparam ArrowColor #5E5A53
+skinparam state {
+  BackgroundColor #F2E9D9
+  BorderColor #1D1D1D
+  FontColor #161616
+  ArrowColor #5E5A53
+  StartColor #8C2721
+  EndColor #161616
+}
+skinparam note {
+  BackgroundColor #F5EBDD
+  BorderColor #8C2721
+  FontColor #7B1E1E
+}
+
+[*] --> Trigger
+
+state "Recovery 시작 조건" as Trigger #F5EBDD
+state "PTL: collapse drain" as Drain
+state "PTL: reactive compact" as Compact
+state "MOT: cap 올리기" as RaiseCap
+state "MOT: resume 주입" as Resume
+state "Interrupt: pending 상태 yield" as Yield
+state "API/hook: 분류\n+ retry 정책" as Classify
+state "Compact 이후 message" as Post #EFE6D8
+state "Prepare로 재진입" as Reenter #EFE6D8
+state "Error 전달" as Surface #F5EBDD
+state "Interrupt 종료" as End #F5EBDD
+
+Trigger --> Drain : prompt가 너무 김
+Drain --> Reenter : 해결됨
+Drain --> Compact : 여전히 budget 초과
+Compact --> Post : summary가 budget 내
+Compact --> Surface : compact 실패
+Post --> Reenter
+
+Trigger --> RaiseCap : max_output_tokens
+RaiseCap --> Resume : cap 확대 비용이 큼
+RaiseCap --> Reenter : cap 확대 완료
+Resume --> Reenter
+
+Trigger --> Yield : user interrupt
+Yield --> End
+
+Trigger --> Classify : API / tool / hook 실패
+Classify --> Reenter : retry 가능
+Classify --> Surface : retry 불가
+
+Reenter --> [*]
+Surface --> [*]
+End --> [*]
+
+note right of Reenter
+  복구 가능한 branch는 모두
+  Prepare로 돌아가거나 결정된
+  경로로 종료한다. Recovery는
+  임시 patch가 아니라 처음부터
+  설계된 핵심 경로다.
+end note
+
+@enduml
