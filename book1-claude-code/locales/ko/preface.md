@@ -59,4 +59,4 @@ Claude Code를 연구할 가치가 있는 이유는 구현 전반에 분명한 e
 2026.04.01\
 Claude Code source 유출이 있었던 만우절
 
-더 나은 읽기 경험을 원한다면 [harness-books.agentway.dev/ko/book1-claude-code](https://harness-books.agentway.dev/ko/book1-claude-code/)에서 online edition을 읽을 수 있다.
+더 나은 읽기 경험을 원한다면 [jeonsworld.github.io/harness-books/ko/book1-claude-code](https://jeonsworld.github.io/harness-books/ko/book1-claude-code/)에서 online edition을 읽을 수 있다.

@@ -36,4 +36,4 @@ Codex는 structured control layer에서 출발하는 쪽에 가깝다. instructi
 2026.04.01\
 Claude Code source code 유출이 있었던 만우절
 
-참고로 더 나은 독서 경험을 원한다면 [harness-books.agentway.dev/ko/book2-comparing/](https://harness-books.agentway.dev/ko/book2-comparing/)에서 온라인판을 읽을 수 있다.
+참고로 더 나은 독서 경험을 원한다면 [jeonsworld.github.io/harness-books/ko/book2-comparing/](https://jeonsworld.github.io/harness-books/ko/book2-comparing/)에서 온라인판을 읽을 수 있다.

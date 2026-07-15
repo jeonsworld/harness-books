@@ -2,7 +2,7 @@
 
 [English README](./README.md) · [中文 README](./README.zh-CN.md)
 
-[![온라인으로 읽기](https://img.shields.io/badge/온라인으로_읽기-Harness_Books-16a34a?style=flat-square&logo=googlechrome&logoColor=white)](https://harness-books.agentway.dev/ko/)
+[![온라인으로 읽기](https://img.shields.io/badge/온라인으로_읽기-Harness_Books-16a34a?style=flat-square&logo=googlechrome&logoColor=white)](https://jeonsworld.github.io/harness-books/ko/)
 [![AgentWay 소개](https://img.shields.io/badge/소개-AgentWay-22c55e?style=flat-square&logo=bookstack&logoColor=white)](https://agentway.dev)
 
 Harness Engineering을 다룬 두 권의 책입니다. 코드를 작성하는 model이 terminal, repository, permission system, 팀 workflow 안에 들어간 뒤에도 system이 어떻게 행동의 경계를 지키고, 작업의 연속성을 유지하며, 결과에 책임질 수 있는지를 살펴봅니다.
@@ -10,24 +10,24 @@ Harness Engineering을 다룬 두 권의 책입니다. 코드를 작성하는 mo
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="https://harness-books.agentway.dev/ko/book1-claude-code/">
+      <a href="https://jeonsworld.github.io/harness-books/ko/book1-claude-code/">
         <img src="./book1-claude-code/assets/cover-wxb-ko.svg" alt="Harness Engineering: Claude Code 설계 가이드" width="280">
       </a>
       <br>
       <strong>Harness Engineering: Claude Code 설계 가이드</strong>
       <br>
-      <a href="https://harness-books.agentway.dev/ko/book1-claude-code/">온라인으로 읽기</a> ·
-      <a href="https://harness-books.agentway.dev/ko/book1-claude-code/exported/book1-claude-code-ko.pdf">PDF 다운로드</a>
+      <a href="https://jeonsworld.github.io/harness-books/ko/book1-claude-code/">온라인으로 읽기</a> ·
+      <a href="https://jeonsworld.github.io/harness-books/ko/book1-claude-code/exported/book1-claude-code-ko.pdf">PDF 다운로드</a>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="https://harness-books.agentway.dev/ko/book2-comparing/">
+      <a href="https://jeonsworld.github.io/harness-books/ko/book2-comparing/">
         <img src="./book2-comparing/assets/cover-wxb-ko.svg" alt="Claude Code와 Codex의 Harness 설계 철학" width="280">
       </a>
       <br>
       <strong>Claude Code와 Codex의 Harness 설계 철학</strong>
       <br>
-      <a href="https://harness-books.agentway.dev/ko/book2-comparing/">온라인으로 읽기</a> ·
-      <a href="https://harness-books.agentway.dev/ko/book2-comparing/exported/book2-comparing-ko.pdf">PDF 다운로드</a>
+      <a href="https://jeonsworld.github.io/harness-books/ko/book2-comparing/">온라인으로 읽기</a> ·
+      <a href="https://jeonsworld.github.io/harness-books/ko/book2-comparing/exported/book2-comparing-ko.pdf">PDF 다운로드</a>
     </td>
   </tr>
 </table>
