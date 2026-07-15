@@ -3,7 +3,8 @@ name: Deploy Fork GitHub Pages
 on:
   push:
     branches:
-      - feature/fork-pages-deployment
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
