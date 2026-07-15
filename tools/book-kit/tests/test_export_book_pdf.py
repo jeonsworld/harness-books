@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
@@ -82,6 +84,119 @@ class KoreanPdfProfileTest(TestCase):
             r"\RecustomVerbatimEnvironment{verbatim}{Verbatim}", header
         )
 
+    def test_korean_header_styles_code_blocks_for_print_readability(self):
+        header = pdf.render_header("book", "Noto Serif CJK KR", language="ko")
+
+        self.assertNotIn(r"\usepackage{needspace}", header)
+        self.assertIn(r"fontsize=\footnotesize", header)
+        self.assertIn(r"frame=single", header)
+        self.assertIn(r"framerule=0.4pt", header)
+        self.assertIn(r"framesep=3mm", header)
+        self.assertIn(r"rulecolor=\color[HTML]{D8CFC2}", header)
+        self.assertIn(r"fillcolor=\color[HTML]{F7F4EE}", header)
+        self.assertIn(r"breaksymbolleft={}", header)
+        self.assertIn(r"breakindent=1em", header)
+        self.assertIn(
+            r"\AtBeginEnvironment{verbatim}{\@beginparpenalty\@M}", header
+        )
+
+    def test_korean_verbatim_keeps_label_with_first_code_lines(self):
+        xelatex = shutil.which("xelatex")
+        pdftotext = shutil.which("pdftotext")
+        if not xelatex or not pdftotext:
+            self.skipTest("XeLaTeX and pdftotext are required for pagination validation")
+
+        header = pdf.render_header("book", "Noto Serif CJK KR", language="ko")
+
+        def fixture_source(candidate_header):
+            return "\n".join(
+                [
+                    r"\documentclass[10pt]{book}",
+                    r"\usepackage[paperwidth=120mm,paperheight=90mm,margin=10mm]{geometry}",
+                    r"\usepackage{xcolor}",
+                    candidate_header,
+                    r"\begin{document}",
+                    r"\pagestyle{empty}",
+                    r"\noindent BOUNDARY-ANCHOR\par",
+                    r"\vspace*{0.84\textheight}",
+                    r"\noindent KEEP-WITH-CODE-LABEL\par",
+                    r"\begin{verbatim}",
+                    "FIRST-CODE-LINE",
+                    "SECOND-CODE-LINE",
+                    "THIRD-CODE-LINE",
+                    "FOURTH-CODE-LINE",
+                    r"\end{verbatim}",
+                    r"\end{document}",
+                    "",
+                ]
+            )
+
+        def compile_pages(work_dir, name, candidate_header):
+            tex_path = work_dir / f"{name}.tex"
+            tex_path.write_text(fixture_source(candidate_header), encoding="utf-8")
+            compile_result = subprocess.run(
+                [
+                    xelatex,
+                    "-interaction=nonstopmode",
+                    "-halt-on-error",
+                    tex_path.name,
+                ],
+                cwd=work_dir,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(compile_result.returncode, 0, compile_result.stdout)
+            pdf_path = work_dir / f"{name}.pdf"
+            return [
+                subprocess.run(
+                    [
+                        pdftotext,
+                        "-f",
+                        str(page),
+                        "-l",
+                        str(page),
+                        str(pdf_path),
+                        "-",
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                ).stdout
+                for page in (1, 2)
+            ]
+
+        def marker_page(pages, marker):
+            return next(
+                index
+                for index, text in enumerate(pages, start=1)
+                if marker in text
+            )
+
+        with TemporaryDirectory() as temp_dir:
+            work_dir = Path(temp_dir)
+            protected_pages = compile_pages(work_dir, "protected", header)
+            unprotected_header = header.replace(
+                r"\AtBeginEnvironment{verbatim}{\@beginparpenalty\@M}", ""
+            )
+            self.assertNotEqual(header, unprotected_header)
+            unprotected_pages = compile_pages(
+                work_dir, "unprotected", unprotected_header
+            )
+
+        protected_label_page = marker_page(
+            protected_pages, "KEEP-WITH-CODE-LABEL"
+        )
+        protected_code_page = marker_page(protected_pages, "FIRST-CODE-LINE")
+        self.assertEqual(protected_label_page, protected_code_page)
+        self.assertEqual(protected_label_page, 2)
+
+        unprotected_label_page = marker_page(
+            unprotected_pages, "KEEP-WITH-CODE-LABEL"
+        )
+        unprotected_code_page = marker_page(unprotected_pages, "FIRST-CODE-LINE")
+        self.assertEqual(unprotected_label_page, 1)
+        self.assertEqual(unprotected_code_page, 2)
+
     def test_korean_header_keeps_figures_with_their_sections(self):
         header = pdf.render_header("book", "Noto Serif CJK KR", language="ko")
 
@@ -92,6 +207,10 @@ class KoreanPdfProfileTest(TestCase):
         self.assertNotIn(r"\usepackage{kotex}", header)
         self.assertNotIn(r"\usepackage{xeCJK}", header)
         self.assertNotIn(r"\usepackage{fvextra}", header)
+        self.assertNotIn(r"\usepackage{needspace}", header)
+        self.assertNotIn(r"\@beginparpenalty", header)
+        self.assertNotIn(r"fillcolor=", header)
+        self.assertNotIn(r"frame=single", header)
         self.assertNotIn(r"\usepackage[section]{placeins}", header)
 
     def test_non_ctex_cjk_fallback_is_preserved(self):
@@ -100,6 +219,10 @@ class KoreanPdfProfileTest(TestCase):
         self.assertIn(r"\usepackage{xeCJK}", header)
         self.assertIn(r"\setCJKmainfont{Songti SC}", header)
         self.assertNotIn(r"\usepackage{fvextra}", header)
+        self.assertNotIn(r"\usepackage{needspace}", header)
+        self.assertNotIn(r"\@beginparpenalty", header)
+        self.assertNotIn(r"fillcolor=", header)
+        self.assertNotIn(r"frame=single", header)
         self.assertNotIn(r"\usepackage[section]{placeins}", header)
 
     def test_korean_print_stack_precedes_kr_fonts(self):
