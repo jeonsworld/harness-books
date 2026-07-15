@@ -274,9 +274,15 @@ LOCALE_SWITCH_SCRIPT = f"""
   }}
 
   var preferredPrefix = localePrefixes[preferredLocale];
-  var targetPrefix = preferredPrefix ? "/" + preferredPrefix + "/" : "/";
   var currentPath = window.location.pathname || "/";
-  if (currentPath !== "/" && currentPath !== "/index.html") return;
+  var indexDocument = "index.html";
+  var redirectRoot = currentPath.slice(-indexDocument.length) === indexDocument
+    ? currentPath.slice(0, -indexDocument.length)
+    : currentPath;
+  if (redirectRoot.slice(-1) !== "/") return;
+  var targetPrefix = preferredPrefix
+    ? redirectRoot + preferredPrefix + "/"
+    : redirectRoot;
   window.location.replace(targetPrefix);
 }})();
 </script>

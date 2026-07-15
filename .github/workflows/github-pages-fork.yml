@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - feature/fork-pages-deployment
-  workflow_dispatch:
 
 permissions:
   contents: read

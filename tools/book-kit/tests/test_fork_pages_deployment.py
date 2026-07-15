@@ -193,7 +193,6 @@ class ForkPagesWorkflowTest(TestCase):
                     "  push:",
                     "    branches:",
                     "      - feature/fork-pages-deployment",
-                    "  workflow_dispatch:",
                 )
             ),
         )

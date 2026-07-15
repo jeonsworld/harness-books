@@ -1,4 +1,6 @@
+import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
@@ -24,6 +26,48 @@ def sample_books(locale: str) -> list[dict[str, object]]:
             "pdf_path": "exported/book1.pdf",
         }
     ]
+
+
+def run_locale_switch_script(pathname: str) -> str | None:
+    script = pages.LOCALE_SWITCH_SCRIPT.removeprefix("<script>").removesuffix(
+        "</script>"
+    )
+    browser_stub = """
+const pathname = %s;
+let redirectTarget = null;
+globalThis.window = {
+  localStorage: {
+    getItem: function () { return null; },
+    setItem: function () {}
+  },
+  location: {
+    pathname: pathname,
+    replace: function (target) { redirectTarget = target; }
+  }
+};
+Object.defineProperty(globalThis, "navigator", {
+  value: { languages: ["ko-KR"], language: "ko-KR" },
+  configurable: true
+});
+globalThis.document = {
+  addEventListener: function () {},
+  documentElement: {
+    hasAttribute: function (name) { return name === "data-hb-autodetect"; },
+    getAttribute: function (name) {
+      return name === "data-locale" ? "zh-Hans" : null;
+    }
+  }
+};
+%s
+process.stdout.write(JSON.stringify({ redirectTarget: redirectTarget }));
+""" % (json.dumps(pathname), script)
+    completed = subprocess.run(
+        ("node", "-e", browser_stub),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(completed.stdout)["redirectTarget"]
 
 
 class KoreanSiteLocaleTest(TestCase):
@@ -188,6 +232,20 @@ class KoreanSiteLocaleTest(TestCase):
         self.assertLess(script.index(chinese), script.index(english))
         self.assertIn('"ko": "ko"', script)
         self.assertNotIn('preferredLocale === "en"', script)
+
+    def test_browser_locale_autodetection_preserves_current_site_root(self):
+        expected_redirects = {
+            "/": "/ko/",
+            "/harness-books/": "/harness-books/ko/",
+            "/harness-books/index.html": "/harness-books/ko/",
+        }
+
+        for pathname, expected_redirect in expected_redirects.items():
+            with self.subTest(pathname=pathname):
+                self.assertEqual(
+                    run_locale_switch_script(pathname),
+                    expected_redirect,
+                )
 
 
 class HonkitOutputTest(TestCase):
